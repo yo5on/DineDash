@@ -11,8 +11,8 @@ export default function AuthLayout({ children }) {
         {children}
       </div>
       <aside className="auth-hero">
-        <h2>Skip the canteen queue.</h2>
-        <p>Order from any counter, pick a time slot, and collect your food when it's ready.</p>
+        <h2>Food. Fast. Freedom.</h2>
+        <p>A smarter way to use your campus canteen: order from any counter, pick a time slot, and collect when it's ready.</p>
         <div className="stats">
           <span>Order ahead</span>
           <span>Pick your slot</span>

@@ -25,6 +25,7 @@ export default function Register() {
   return (
     <AuthLayout>
     <form onSubmit={submit}>
+      <div className="orb" aria-hidden="true">D</div>
       <h1>Create your account</h1>
       <p className="lede">For students. Staff accounts are set up by an admin.</p>
       <label>Full name <input value={form.fullName} onChange={set('fullName')} required maxLength={120} /></label>
