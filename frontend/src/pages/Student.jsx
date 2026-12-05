@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { MenuCart, StatusBadge, money, time, usePolling } from '../components/ui.jsx';
+import { MenuCart, StatusBadge, TokenQR, money, time, usePolling } from '../components/ui.jsx';
 
 /** Pickup times offered at every counter (an order reserves a place at each counter it uses). */
 function useSlotTimes(menu) {
@@ -54,7 +54,7 @@ export default function Student() {
           {active.map((o) => (
             <div key={o.id} className={`card token-card ${o.status === 'READY' ? 'ready' : ''}`}>
               <div className="row"><b>Order #{o.id}</b><StatusBadge status={o.status} /></div>
-              {o.token ? <div className="token">{o.token}</div> : <p className="muted">Pay {money(o.totalAmount)} at billing to get your token.</p>}
+              {o.token ? <TokenQR token={o.token} /> : <p className="muted">Pay {money(o.totalAmount)} at billing to get your token.</p>}
               {o.status === 'READY' && <p><b>Your food is ready — show this token at each counter.</b></p>}
               {o.pickupTime && <p className="muted">Pickup at {time(o.pickupTime)}</p>}
               <ul className="muted">{o.items.map((l) => <li key={l.menuItemId}>{l.quantity} × {l.name}</li>)}</ul>
