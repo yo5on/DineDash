@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AuthLayout from './AuthLayout.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { HOME } from '../App.jsx';
@@ -22,13 +23,16 @@ export default function Login() {
   }
 
   return (
-    <form className="card" onSubmit={submit}>
-      <h1>Log in</h1>
+    <AuthLayout>
+    <form onSubmit={submit}>
+      <h1>Welcome back</h1>
+      <p className="lede">Log in to order ahead and skip the queue.</p>
       <label>Email <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
       <label>Password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit">Log in</button>
-      <p>New student? <Link to="/register">Create an account</Link></p>
+      <p className="alt">New student? <Link to="/register">Create an account</Link></p>
     </form>
+    </AuthLayout>
   );
 }

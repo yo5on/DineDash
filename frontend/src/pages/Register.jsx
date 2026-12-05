@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AuthLayout from './AuthLayout.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 
@@ -21,14 +22,17 @@ export default function Register() {
   }
 
   return (
-    <form className="card" onSubmit={submit}>
-      <h1>Create student account</h1>
+    <AuthLayout>
+    <form onSubmit={submit}>
+      <h1>Create your account</h1>
+      <p className="lede">For students. Staff accounts are set up by an admin.</p>
       <label>Full name <input value={form.fullName} onChange={set('fullName')} required maxLength={120} /></label>
       <label>Email <input type="email" value={form.email} onChange={set('email')} required maxLength={160} /></label>
       <label>Password <input type="password" value={form.password} onChange={set('password')} required minLength={8} maxLength={72} /></label>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit">Register</button>
-      <p>Have an account? <Link to="/login">Log in</Link></p>
+      <button type="submit">Create account</button>
+      <p className="alt">Have an account? <Link to="/login">Log in</Link></p>
     </form>
+    </AuthLayout>
   );
 }

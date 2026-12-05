@@ -6,6 +6,7 @@ import Student from './pages/Student.jsx';
 import Billing from './pages/Billing.jsx';
 import Counter from './pages/Counter.jsx';
 import Admin from './pages/Admin.jsx';
+import { Logo } from './pages/AuthLayout.jsx';
 
 // Which screen each backend Role lands on. Admins may open every screen.
 export const HOME = { STUDENT: '/student', BILLING_STAFF: '/billing', COUNTER_STAFF: '/counter', ADMIN: '/admin' };
@@ -17,7 +18,9 @@ const SCREENS = [
   { path: '/admin', label: 'Admin', role: 'ADMIN', element: <Admin /> },
 ];
 
-const canOpen = (user, role) => user.role === role || user.role === 'ADMIN';
+const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+
+const canOpen =(user, role) => user.role === role || user.role === 'ADMIN';
 
 function RequireRole({ role, children }) {
   const { user, loading } = useAuth();
@@ -32,19 +35,23 @@ export default function App() {
 
   return (
     <>
-      <header className="topbar">
-        <strong>DineDash</strong>
-        {user && (
+      {user && (
+        <header className="topbar">
+          <Logo />
           <nav>
             {SCREENS.filter((s) => canOpen(user, s.role)).map((s) => (
               <NavLink key={s.path} to={s.path}>{s.label}</NavLink>
             ))}
-            <span className="who">{user.fullName}</span>
-            <button onClick={logout}>Log out</button>
+            <div className="session">
+              <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>
+              <span className="who">{user.fullName}</span>
+              <button className="ghost" onClick={logout}>Log out</button>
+            </div>
           </nav>
-        )}
-      </header>
-      <main>
+        </header>
+      )}
+      {/* Logged-out pages (login/register) render their own full-screen layout. */}
+      <main className={user ? undefined : 'bare'}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
