@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { StatusBadge, money, usePolling } from '../components/ui.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
+import { download, ordersToCsv } from '../components/csv.js';
 
 const STATUSES = ['PENDING_PAYMENT', 'PAID', 'PREPARING', 'READY', 'COLLECTED', 'CANCELLED'];
 const ROLES = ['STUDENT', 'BILLING_STAFF', 'COUNTER_STAFF', 'ADMIN'];
@@ -182,6 +183,12 @@ function OrdersAdmin({ orders, counters }) {
     .filter((o) => !status || o.status === status)
     .filter((o) => !term || String(o.id) === term || (o.token ?? '').includes(term))
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  function exportCsv() {
+    const { orderCsv, itemCsv } = ordersToCsv(shown, name);
+    const tag = date || 'all';
+    download(`dinedash-orders-${tag}.csv`, orderCsv);
+    download(`dinedash-order-items-${tag}.csv`, itemCsv);
+  }
   const total = shown.filter((o) => o.paidAt).reduce((s, o) => s + Number(o.totalAmount), 0);
 
   return (
@@ -193,6 +200,7 @@ function OrdersAdmin({ orders, counters }) {
         </select></label>
         <label>Search<input placeholder="Order # or token" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <button type="button" className="ghost" onClick={() => setDate('')}>All dates</button>
+        <button type="button" onClick={exportCsv} disabled={!shown.length}>Export CSV</button>
       </div>
       <p className="muted">{shown.length} order{shown.length === 1 ? '' : 's'} · {money(total)} paid</p>
       <div className="table-wrap">
