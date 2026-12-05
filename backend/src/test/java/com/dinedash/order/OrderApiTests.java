@@ -32,6 +32,7 @@ class OrderApiTests {
 
     String admin;
     long counterA;
+    long counterB;
     long dosa;   // 45.00 at counter A
     long tea;    // 12.50 at counter B
     long soldOut;
@@ -41,7 +42,7 @@ class OrderApiTests {
         admin = auth.admin();
         String suffix = Long.toString(System.nanoTime());
         counterA = auth.createCounter(admin, "South Indian " + suffix);
-        long counterB = auth.createCounter(admin, "Beverages " + suffix);
+        counterB = auth.createCounter(admin, "Beverages " + suffix);
         dosa = auth.createItem(admin, counterA, "Masala Dosa", "45.00");
         tea = auth.createItem(admin, counterB, "Tea", "12.50");
         soldOut = auth.createItem(admin, counterB, "Cold Coffee", "40.00");
@@ -100,6 +101,22 @@ class OrderApiTests {
         pay(billing, orderId).andExpect(status().isConflict());
         mvc.perform(post("/api/orders/" + orderId + "/cancel").header("Authorization", billing))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void paymentDispatchesOneQueuedTicketPerCounter() throws Exception {
+        String billing = auth.staff(admin, "dispatch-" + System.nanoTime() + "@canteen.in", "BILLING_STAFF");
+        long orderId = TestAuth.id(order(billing, item(dosa, 1) + "," + item(tea, 2))
+                .andExpect(jsonPath("$.tickets.length()").value(0))   // nothing reaches counters before payment
+                .andReturn().getResponse().getContentAsString());
+
+        String paid = pay(billing, orderId)
+                .andExpect(jsonPath("$.tickets.length()").value(2))
+                .andExpect(jsonPath("$.tickets[0].status").value("QUEUED"))
+                .andExpect(jsonPath("$.tickets[1].status").value("QUEUED"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<java.util.List<Integer>>read(paid, "$.tickets[*].counterId"))
+                .containsExactlyInAnyOrder((int) counterA, (int) counterB);
     }
 
     @Test

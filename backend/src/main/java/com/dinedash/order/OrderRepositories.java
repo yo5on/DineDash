@@ -21,3 +21,10 @@ interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Long> {
 
 interface PaymentRepository extends JpaRepository<Payment, Long> {
 }
+
+interface CounterTicketRepository extends JpaRepository<CounterTicket, Long> {
+
+    List<CounterTicket> findByOrderIdOrderByCounterId(Long orderId);
+
+    List<CounterTicket> findByCounterIdAndStatusInOrderByCreatedAt(Long counterId, List<TicketStatus> statuses);
+}
