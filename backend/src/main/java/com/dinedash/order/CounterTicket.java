@@ -41,9 +41,14 @@ public class CounterTicket {
     protected CounterTicket() {
     }
 
-    public CounterTicket(Long orderId, Long counterId) {
+    public CounterTicket(Long orderId, Long counterId, Long pickupSlotId) {
         this.orderId = orderId;
         this.counterId = counterId;
+        this.pickupSlotId = pickupSlotId;
+    }
+
+    public Long getPickupSlotId() {
+        return pickupSlotId;
     }
 
     void setStatus(TicketStatus status) {

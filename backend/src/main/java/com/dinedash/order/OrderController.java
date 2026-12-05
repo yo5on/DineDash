@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,7 +31,9 @@ public class OrderController {
     public record ItemRequest(@NotNull Long menuItemId, @Min(1) @Max(OrderService.MAX_QUANTITY_PER_ITEM) int quantity) {
     }
 
-    public record CreateOrderRequest(@NotEmpty @Size(max = 30) List<@Valid @NotNull ItemRequest> items) {
+    /** pickupTime: optional, students only; must equal a slot's startsAt from GET /api/counters/{id}/slots. */
+    public record CreateOrderRequest(@NotEmpty @Size(max = 30) List<@Valid @NotNull ItemRequest> items,
+                                     OffsetDateTime pickupTime) {
     }
 
     public record PaymentRequest(@NotNull PaymentMethod method) {
@@ -46,7 +49,8 @@ public class OrderController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('STUDENT', 'BILLING_STAFF')")
     public OrderResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateOrderRequest request) {
-        return orders.create(caller(jwt), request.items().stream().map(i -> new Line(i.menuItemId(), i.quantity())).toList());
+        return orders.create(caller(jwt), request.items().stream().map(i -> new Line(i.menuItemId(), i.quantity())).toList(),
+                request.pickupTime());
     }
 
     @GetMapping("/mine")
