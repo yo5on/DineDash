@@ -43,6 +43,8 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
     try {
       await onCheckout(lines.map((m) => ({ menuItemId: m.id, quantity: cart[m.id] })));
       setCart({});
+    } catch {
+      // The screen shows the error; keep the cart so the order can be retried.
     } finally {
       setBusy(false);
     }
