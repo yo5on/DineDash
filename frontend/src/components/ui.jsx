@@ -71,7 +71,7 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
         ))}
         {menu && !menu.length && <p className="muted">No items on the menu right now.</p>}
       </section>
-      <aside className="card cart">
+      <aside className={`card cart${lines.length ? " has-items" : ""}`}>
         <h3>Cart</h3>
         {lines.length ? lines.map((m) => (
           <div key={m.id} className="row"><span>{cart[m.id]} × {m.name}</span><span>{money(Number(m.price) * cart[m.id])}</span></div>

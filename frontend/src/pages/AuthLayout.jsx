@@ -1,5 +1,5 @@
 export const Logo = () => (
-  <span className="logo"><span className="logo-mark" aria-hidden="true">D</span>DineDash</span>
+  <span className="logo"><span className="logo-mark" aria-hidden="true">D</span><span className="logo-text">DineDash</span></span>
 );
 
 // Shared split-screen shell for the login and register pages.

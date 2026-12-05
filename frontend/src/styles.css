@@ -175,3 +175,34 @@ table.orders tr.detail td { white-space: normal; background: #fafafa; }
 table.orders tr.detail ul { margin: 0 0 0.25rem; padding-left: 1.1rem; }
 .mono { font-family: ui-monospace, monospace; letter-spacing: 0.08em; }
 input.search { width: 12rem; padding: 0.45rem 0.7rem; }
+
+/* ---- Phones ---- */
+@media (max-width: 600px) {
+  main { padding: 1.25rem 1rem 2rem; }
+  .topbar { padding: 0.5rem 1rem; gap: 0.5rem; flex-wrap: nowrap; }
+  .topbar nav { flex-wrap: nowrap; overflow-x: auto; gap: 0.15rem; }
+  .topbar nav a { padding: 0.4rem 0.6rem; white-space: nowrap; }
+  .session { margin-left: 0.25rem; gap: 0.4rem; }
+  .who { display: none; }
+  .topbar .logo-text { display: none; }
+  .topbar nav { scrollbar-width: none; }
+  .session button.ghost { padding: 0.4rem 0.7rem; white-space: nowrap; }
+
+  /* Menu rows stay on one line: name | price | − n + */
+  .card .row { flex-wrap: nowrap; gap: 0.5rem; }
+  .card .row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .qty button { width: 2.2rem; height: 2.2rem; padding: 0; }
+
+  /* Cart sticks to the bottom so ordering is always one tap away. */
+  .cart { position: static; }
+  .cart.has-items { position: sticky; bottom: 0; top: auto; z-index: 5; max-height: 55vh; overflow-y: auto;
+          box-shadow: 0 -6px 20px rgb(16 24 40 / 0.12); margin-bottom: 0; }
+
+  .board { grid-template-columns: 1fr; }
+  .pickup-form { flex-wrap: wrap; }
+  .filters > * { flex: 1 1 8rem; }
+  input.search { width: 100%; }
+  .bar-row { grid-template-columns: 6rem 1fr 2rem; }
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tabs button { flex: 0 0 auto; }
+}
