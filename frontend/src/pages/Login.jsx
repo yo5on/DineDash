@@ -3,6 +3,7 @@ import AuthLayout from './AuthLayout.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { HOME } from '../App.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function Login() {
   const { login } = useAuth();
@@ -28,7 +29,7 @@ export default function Login() {
       <h1>Welcome back</h1>
       <p className="lede">Log in to order ahead and skip the queue.</p>
       <label>Email or username <input type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-      <label>Password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+      <label>Password <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit">Log in</button>
       <p className="alt">New student? <Link to="/register">Create an account</Link></p>
