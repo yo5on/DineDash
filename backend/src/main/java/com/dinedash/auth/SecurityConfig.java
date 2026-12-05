@@ -2,6 +2,7 @@ package com.dinedash.auth;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,14 +22,20 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
     private final SecretKey key;
+    private final List<String> corsOrigins;
 
-    public SecurityConfig(@Value("${dinedash.jwt.secret}") String secret) {
+    public SecurityConfig(@Value("${dinedash.jwt.secret}") String secret,
+                          @Value("${dinedash.cors.allowed-origins:}") List<String> corsOrigins) {
+        this.corsOrigins = corsOrigins;
         if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("dinedash.jwt.secret (JWT_SECRET) must be at least 32 bytes");
         }
@@ -40,6 +47,7 @@ public class SecurityConfig {
         return http
                 // stateless bearer-token API: no cookies, so CSRF protection does not apply
                 .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.configurationSource(corsSource()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
@@ -48,6 +56,17 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter())))
                 .build();
+    }
+
+    /** The hosted frontend (GitHub Pages) calls the API from another origin; empty list = same-origin only. */
+    private CorsConfigurationSource corsSource() {
+        CorsConfiguration cors = new CorsConfiguration();
+        cors.setAllowedOrigins(corsOrigins);
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", cors);
+        return source;
     }
 
     private JwtAuthenticationConverter roleConverter() {

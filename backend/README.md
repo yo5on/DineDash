@@ -14,11 +14,26 @@ Needs JDK 21+ and a PostgreSQL database.
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | no | creates the first admin on startup if set |
 | `JWT_TTL` | no | `8h` |
 | `PORT` | no | `8080` |
+| `CORS_ORIGINS` | no | comma-separated frontend origins allowed to call the API, e.g. `https://yo5on.github.io` |
 
 ```
 ./mvnw spring-boot:run      # mvnw.cmd on Windows
 ./mvnw test                 # tests use in-memory H2, no PostgreSQL needed
 ```
+
+## Deploy
+
+The hosted setup is the API on Render (free Docker web service, [render.yaml](../render.yaml)), the database on Supabase, and the frontend on GitHub Pages.
+
+1. **Database:** Supabase project `dinedash` (Singapore). In its dashboard, open **Connect → Session pooler** and note the host, port and user (`postgres.<project-ref>`); reset the database password under **Database → Settings** if you don't have it. Flyway creates the tables on the API's first start.
+2. **API:** in Render choose **New → Blueprint**, pick this repo, and fill in the prompted values:
+   - `DB_URL` = `jdbc:postgresql://<pooler-host>:5432/postgres?sslmode=require`
+   - `DB_USERNAME` = `postgres.<project-ref>`, `DB_PASSWORD` = the database password
+   - `ADMIN_EMAIL` / `ADMIN_PASSWORD` = the first admin login
+   `JWT_SECRET` is generated and `CORS_ORIGINS` is preset to `https://yo5on.github.io`. Pushes to `main` that touch `backend/` or `database/migrations/` redeploy it.
+3. **Frontend:** in GitHub, **Settings → Secrets and variables → Actions → Variables**, add `API_URL` = the Render URL (e.g. `https://dinedash-api.onrender.com`, no trailing slash), then re-run the **Deploy frontend to GitHub Pages** workflow.
+
+The free Render instance sleeps after 15 minutes idle, so the first request after a pause takes about a minute.
 
 ## Auth API
 

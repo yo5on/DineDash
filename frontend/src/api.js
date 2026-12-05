@@ -11,7 +11,8 @@ export async function api(path, { method = 'GET', body } = {}) {
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  // VITE_API_URL is the hosted backend's origin; unset in dev, where Vite proxies /api.
+  const res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   // A rejected token means the session expired: drop it and tell the app to log out.
   if (res.status === 401 && token) {
