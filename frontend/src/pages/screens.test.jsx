@@ -184,3 +184,26 @@ describe('Student order card', () => {
     expect(card.queryByText(/Counter 1/)).not.toBeInTheDocument();
   });
 });
+
+describe('Billing search', () => {
+  it('filters waiting orders by order number or item name', async () => {
+    mockApi({
+      'GET /auth/me': { id: 1, fullName: 'T', role: 'BILLING_STAFF' }, 'GET /menu': MENU,
+      'GET /orders?status=PENDING_PAYMENT': [
+        order({ id: 7 }),
+        order({ id: 8, items: [{ menuItemId: 2, name: 'Veg Meals', counterId: 2, quantity: 1, unitPrice: 70 }] }),
+      ],
+    });
+    const u = userEvent.setup();
+    renderApp(<Billing />, { loggedIn: true });
+    expect(await screen.findAllByRole('button', { name: 'Mark paid' })).toHaveLength(2);
+
+    await u.type(screen.getByLabelText('Search waiting orders'), 'veg');
+    expect(screen.getAllByRole('button', { name: 'Mark paid' })).toHaveLength(1);
+    expect(screen.getByText(/#8/)).toBeInTheDocument();
+
+    await u.clear(screen.getByLabelText('Search waiting orders'));
+    await u.type(screen.getByLabelText('Search waiting orders'), '#99');
+    expect(screen.getByText('No waiting order matches.')).toBeInTheDocument();
+  });
+});

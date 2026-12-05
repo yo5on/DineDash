@@ -174,3 +174,4 @@ table.orders tbody tr:not(.detail):hover, table.orders tr.open { background: var
 table.orders tr.detail td { white-space: normal; background: #fafafa; }
 table.orders tr.detail ul { margin: 0 0 0.25rem; padding-left: 1.1rem; }
 .mono { font-family: ui-monospace, monospace; letter-spacing: 0.08em; }
+input.search { width: 12rem; padding: 0.45rem 0.7rem; }

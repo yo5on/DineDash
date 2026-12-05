@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { beep } from '../components/readyAlert.js';
 import QrScanner from '../components/QrScanner.jsx';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -14,6 +15,16 @@ export default function Counter() {
   const counterId = user.counterId ?? picked ?? '';
   const tickets = usePolling(() => (counterId ? api(`/counters/${counterId}/tickets`) : Promise.resolve([])), [counterId], 4000);
   const [token, setToken] = useState('');
+
+  // Beep when a new ticket arrives in the queue (not for tickets already there when the page opened).
+  const known = useRef(null);
+  useEffect(() => { known.current = null; }, [counterId]);
+  useEffect(() => {
+    if (!tickets.data) return;
+    const ids = new Set(tickets.data.map((t) => t.id));
+    if (known.current && [...ids].some((id) => !known.current.has(id))) beep();
+    known.current = ids;
+  }, [tickets.data]);
   const [msg, setMsg] = useState(null);
 
   async function advance(t) {
