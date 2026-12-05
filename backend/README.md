@@ -74,3 +74,13 @@ Payment splits an order into one `QUEUED` ticket per food counter (`tickets` in 
 Ticket status: `QUEUED → PREPARING → READY → COLLECTED`.
 The order becomes `PREPARING` when any counter starts, and `READY` only when every counter's ticket is ready.
 Ticket updates lock the order row, so counters finishing at the same moment can't leave the order stuck in `PREPARING`.
+
+## Pickup verification
+
+| Method | Path | Who | Body |
+|--------|------|-----|------|
+| POST | `/api/counters/{counterId}/pickup` | COUNTER_STAFF of that counter, ADMIN | `token` (case-insensitive) → the collected ticket with its items |
+
+The student collects at each counter that has part of the order. That counter's ticket must be `READY` and becomes `COLLECTED`.
+The order is `COLLECTED` once every counter has handed over, and stays `READY` while the other parts are ready.
+Errors: 404 unknown token or nothing from this counter, 409 not ready or already collected, 403 another counter's staff.
