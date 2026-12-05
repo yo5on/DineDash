@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import AuthLayout from './AuthLayout.jsx';
+import AuthLayout, { LogoMark } from './AuthLayout.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { HOME } from '../App.jsx';
@@ -26,7 +26,7 @@ export default function Login() {
   return (
     <AuthLayout>
     <form onSubmit={submit}>
-      <div className="orb" aria-hidden="true">D</div>
+      <div className="orb" aria-hidden="true"><LogoMark /></div>
       <h1>Welcome back</h1>
       <p className="lede">Log in to order ahead and skip the queue.</p>
       <label>Email or username <input type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
