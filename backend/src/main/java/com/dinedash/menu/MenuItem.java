@@ -28,6 +28,9 @@ public class MenuItem {
     @Column(nullable = false)
     private boolean available = true;
 
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     protected MenuItem() {
     }
 
@@ -67,5 +70,13 @@ public class MenuItem {
 
     public void setAvailable(boolean available) {
         this.available = available;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl == null || imageUrl.isBlank() ? null : imageUrl.trim();
     }
 }

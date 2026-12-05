@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Login from './pages/Login.jsx';
@@ -48,6 +49,21 @@ function Public({ children }) {
   return user ? <Navigate to={HOME[user.role]} replace /> : children;
 }
 
+function ThemeToggle() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'dark');
+  function flip() {
+    const next = theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('theme', next);
+    setTheme(next);
+  }
+  return (
+    <button className="ghost theme-toggle" onClick={flip} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title="Toggle theme">
+      {theme === 'light' ? '☾' : '☀'}
+    </button>
+  );
+}
+
 export default function App() {
   const { user, logout } = useAuth();
 
@@ -63,6 +79,7 @@ export default function App() {
             <div className="session">
               <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>
               <span className="who">{user.fullName}</span>
+              <ThemeToggle />
               <button className="ghost" onClick={logout}>Log out</button>
             </div>
           </nav>

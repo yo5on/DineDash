@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Student from './Student.jsx';
@@ -35,7 +35,7 @@ describe('Student screen', () => {
 
     const picker = await screen.findByLabelText(/pickup time/i);
     await waitFor(() => expect(within(picker).getAllByRole('option')).toHaveLength(2));
-    const plus = await screen.findAllByRole('button', { name: '+' });
+    const plus = await screen.findAllByRole('button', { name: /^Add one/ });
     await u.click(plus[0]);
     await u.click(plus[1]);
     await u.selectOptions(picker, '2026-12-05T12:00:00Z');
@@ -55,7 +55,7 @@ describe('Student screen', () => {
     });
     const u = userEvent.setup();
     renderApp(<Student />, { loggedIn: true });
-    await u.click((await screen.findAllByRole('button', { name: '+' }))[0]);
+    await u.click((await screen.findAllByRole('button', { name: /^Add one/ }))[0]);
     await u.click(screen.getByRole('button', { name: 'Place order' }));
     expect(await screen.findByText('Pickup slot is full')).toBeInTheDocument();
   });
@@ -76,9 +76,14 @@ describe('Student screen', () => {
       'POST /orders/7/cancel': order({ status: 'CANCELLED' }),
     });
     const u = userEvent.setup();
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     renderApp(<Student />, { loggedIn: true });
+    const cancelled = () => spy.mock.calls.some(([url]) => url === '/api/orders/7/cancel');
     await u.click(await screen.findByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(spy.mock.calls.some(([url]) => url === '/api/orders/7/cancel')).toBe(true));
+    expect(cancelled()).toBe(false); // declined the confirm
+    await u.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(cancelled()).toBe(true));
+    ask.mockRestore();
   });
 });
 
@@ -92,7 +97,7 @@ describe('Billing screen', () => {
     const u = userEvent.setup();
     renderApp(<Billing />, { loggedIn: true });
     await u.click(screen.getByRole('button', { name: 'UPI' }));
-    await u.click(await screen.findByRole('button', { name: 'Mark paid' }));
+    await u.click(await screen.findByRole('button', { name: /^Mark paid/ }));
 
     expect(await screen.findByText('PAID77')).toBeInTheDocument();
     expect(screen.getByText(/sent to 1 counter\b/i)).toBeInTheDocument();
@@ -107,7 +112,9 @@ describe('Billing screen', () => {
     });
     const u = userEvent.setup();
     renderApp(<Billing />, { loggedIn: true });
-    await u.click((await screen.findAllByRole('button', { name: '+' }))[1]);
+    await u.click((await screen.findAllByRole('button', { name: /^Add one/ }))[1]);
+    await u.type(screen.getByLabelText('Cash given'), '100');
+    expect(screen.getByText('Change').nextSibling).toHaveTextContent('₹30.00');
     await u.click(screen.getByRole('button', { name: /bill & take cash/i }));
 
     expect(await screen.findByText('WALK09')).toBeInTheDocument();
@@ -196,10 +203,10 @@ describe('Billing search', () => {
     });
     const u = userEvent.setup();
     renderApp(<Billing />, { loggedIn: true });
-    expect(await screen.findAllByRole('button', { name: 'Mark paid' })).toHaveLength(2);
+    expect(await screen.findAllByRole('button', { name: /^Mark paid/ })).toHaveLength(2);
 
     await u.type(screen.getByLabelText('Search waiting orders'), 'veg');
-    expect(screen.getAllByRole('button', { name: 'Mark paid' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Mark paid/ })).toHaveLength(1);
     expect(screen.getByText(/#8/)).toBeInTheDocument();
 
     await u.clear(screen.getByLabelText('Search waiting orders'));

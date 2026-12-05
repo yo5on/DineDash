@@ -28,13 +28,21 @@ const ART = ['#c6f135', '#f5a524', '#ff8a65', '#7cc4ff', '#35c98a', '#c39bff'];
 const initials = (name) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 /** Item picker + cart used by both the student menu and the billing POS. */
-export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
+export function MenuCart({ menu, onCheckout, checkoutLabel, extra, fill }) {
   const [cart, setCart] = useState({});
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState('All');
+  const [q, setQ] = useState('');
+  // `fill` ({ menuItemId: quantity }) replaces the cart, e.g. for "Reorder"; a new object each time.
+  useEffect(() => { if (fill) setCart(fill); }, [fill]);
   const byCounter = {};
   for (const m of menu ?? []) (byCounter[m.counterName] ??= []).push(m);
   const counters = Object.keys(byCounter);
+  const term = q.trim().toLowerCase();
+  const groups = Object.entries(byCounter)
+    .filter(([c]) => show === 'All' || c === show)
+    .map(([c, items]) => [c, items.filter((m) => !term || m.name.toLowerCase().includes(term))])
+    .filter(([, items]) => items.length);
   const lines = (menu ?? []).filter((m) => cart[m.id]);
   const total = lines.reduce((s, m) => s + Number(m.price) * cart[m.id], 0);
   const change = (id, d) => setCart((c) => {
@@ -59,6 +67,7 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
   return (
     <div className="split">
       <section>
+        {menu?.length > 0 && <input className="search menu-search" type="search" placeholder="Search dishes" aria-label="Search dishes" value={q} onChange={(e) => setQ(e.target.value)} />}
         {counters.length > 1 && (
           <div className="counter-tabs" role="group" aria-label="Filter by counter">
             {['All', ...counters].map((c) => (
@@ -66,20 +75,22 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
             ))}
           </div>
         )}
-        {Object.entries(byCounter).filter(([c]) => show === 'All' || c === show).map(([counter, items]) => (
+        {groups.map(([counter, items]) => (
           <div key={counter} className="menu-group">
             <div className="section-head"><h3>{counter}</h3><span>{items.length} item{items.length === 1 ? '' : 's'}</span></div>
             <div className="menu-grid">
               {items.map((m) => (
                 <article key={m.id} className="dish">
-                  <div className="dish-art" style={{ '--art': ART[counters.indexOf(counter) % ART.length] }} aria-hidden="true">{initials(m.name)}</div>
+                  <div className="dish-art" style={{ '--art': ART[counters.indexOf(counter) % ART.length] }} aria-hidden="true">
+                    {m.imageUrl ? <img src={m.imageUrl} alt="" loading="lazy" /> : initials(m.name)}
+                  </div>
                   <h3>{m.name}</h3>
                   <div className="row">
                     <span className="price">{money(m.price).replace('.00', '')}</span>
                     <span className="qty">
-                      <button className="ghost" onClick={() => change(m.id, -1)} disabled={!cart[m.id]}>−</button>
-                      <b>{cart[m.id] ?? 0}</b>
-                      <button onClick={() => change(m.id, 1)}>+</button>
+                      <button className="ghost" aria-label={`Remove one ${m.name}`} onClick={() => change(m.id, -1)} disabled={!cart[m.id]}>−</button>
+                      <b aria-live="polite">{cart[m.id] ?? 0}</b>
+                      <button aria-label={`Add one ${m.name}`} onClick={() => change(m.id, 1)}>+</button>
                     </span>
                   </div>
                 </article>
@@ -88,6 +99,7 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
           </div>
         ))}
         {menu && !menu.length && <p className="muted">No items on the menu right now.</p>}
+        {menu?.length > 0 && !groups.length && <p className="muted">No dishes match “{q}”.</p>}
       </section>
       <aside className={`card cart${lines.length ? " has-items" : ""}`}>
         <h3>Your cart</h3>
@@ -95,7 +107,7 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
           <div key={m.id} className="row"><span>{cart[m.id]} × {m.name}</span><span>{money(Number(m.price) * cart[m.id])}</span></div>
         )) : <p className="muted">Nothing added yet.</p>}
         <div className="row total"><span>Total</span><b>{money(total)}</b></div>
-        {extra}
+        {typeof extra === 'function' ? extra(total) : extra}
         <button onClick={checkout} disabled={!lines.length || busy}>{busy ? 'Placing…' : checkoutLabel}</button>
       </aside>
     </div>

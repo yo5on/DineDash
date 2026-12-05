@@ -7,6 +7,10 @@ import { StatusBadge, time, usePolling } from '../components/ui.jsx';
 
 const NEXT = { QUEUED: 'PREPARING', PREPARING: 'READY' };
 const COLUMNS = ['QUEUED', 'PREPARING', 'READY'];
+// Cook in pickup order: a booked pickup time wins, otherwise when it was paid.
+const due = (t) => new Date(t.pickupTime ?? t.createdAt).getTime();
+const ageMin = (t) => Math.max(0, Math.floor((Date.now() - new Date(t.createdAt)) / 60000));
+const ageClass = (m) => (m >= 20 ? 'age late' : m >= 10 ? 'age warn' : 'age');
 
 export default function Counter() {
   const { user } = useAuth();
@@ -26,6 +30,8 @@ export default function Counter() {
     known.current = ids;
   }, [tickets.data]);
   const [msg, setMsg] = useState(null);
+  // Success notes fade after a few seconds; errors stay until the next action.
+  useEffect(() => { if (!msg || msg.error) return undefined; const id = setTimeout(() => setMsg(null), 6000); return () => clearTimeout(id); }, [msg]);
 
   async function advance(t) {
     try { await api(`/tickets/${t.id}/status`, { method: 'POST', body: { status: NEXT[t.status] } }); tickets.reload(); }
@@ -63,7 +69,7 @@ export default function Counter() {
           </select>
         </label>
       )}
-      {tickets.error && <p className="error">{tickets.error}</p>}
+      {tickets.error && <p className="error" role="alert">{tickets.error}</p>}
 
       {counterId && (
         <>
@@ -73,16 +79,20 @@ export default function Counter() {
             <button type="button" className="ghost" onClick={() => setScanning((v) => !v)}>{scanning ? 'Stop scanning' : 'Scan QR'}</button>
           </form>
           {scanning && <QrScanner onScan={handOver} onClose={() => setScanning(false)} />}
-          {msg && <p className={msg.error ? 'error' : 'notice'}>{msg.text}</p>}
+          {msg && <p className={msg.error ? 'error' : 'notice'} role={msg.error ? 'alert' : 'status'}>{msg.text}</p>}
 
           {!tickets.data && !tickets.error && <p className="muted">Loading tickets…</p>}
           <div className="board">
             {COLUMNS.map((col) => (
               <section key={col} className={`column column-${col.toLowerCase()}`}>
                 <h3>{col} <span className="muted">({(tickets.data ?? []).filter((t) => t.status === col).length})</span></h3>
-                {(tickets.data ?? []).filter((t) => t.status === col).map((t) => (
+                {(tickets.data ?? []).filter((t) => t.status === col).sort((a, b) => due(a) - due(b)).map((t) => (
                   <div key={t.id} className="card ticket">
-                    <div className="row"><b className="token small">{t.token}</b><StatusBadge status={t.channel} /></div>
+                    <div className="row">
+                      <b className="token small">{t.token}</b>
+                      {col !== 'READY' && <span className={ageClass(ageMin(t))} title="Minutes since paid">{ageMin(t)} min</span>}
+                      <StatusBadge status={t.channel} />
+                    </div>
                     <ul>{t.items.map((i) => <li key={i.menuItemId ?? i.name}>{i.quantity} × {i.name}</li>)}</ul>
                     <p className="muted">Paid {time(t.createdAt)}{t.pickupTime && ` · pickup ${time(t.pickupTime)}`}</p>
                     {NEXT[t.status] && <button className={t.status === 'QUEUED' ? 'btn-start' : 'btn-ready'} onClick={() => advance(t)}>{t.status === 'QUEUED' ? '▶ Start preparing' : '✓ Mark ready'}</button>}

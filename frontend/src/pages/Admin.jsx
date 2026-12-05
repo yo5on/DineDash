@@ -20,7 +20,11 @@ function Bars({ data }) {
   ) : <p className="muted">No data yet.</p>;
 }
 
-function Overview({ orders, counters }) {
+function Overview({ orders: all, counters }) {
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  // Date strings (YYYY-MM-DD) compare correctly as text.
+  const orders = all.filter((o) => { const d = localDate(o.createdAt); return (!from || d >= from) && (!to || d <= to); });
   const paid = orders.filter((o) => o.paidAt);
   const revenue = paid.reduce((s, o) => s + Number(o.totalAmount), 0);
   const count = (key) => Object.entries(orders.reduce((a, o) => { const k = key(o); a[k] = (a[k] ?? 0) + 1; return a; }, {}));
@@ -33,6 +37,12 @@ function Overview({ orders, counters }) {
 
   return (
     <>
+      <div className="filters">
+        <label>From<input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label>To<input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
+        <button type="button" className="ghost" onClick={() => { const d = localDate(new Date().toISOString()); setFrom(d); setTo(d); }}>Today</button>
+        <button type="button" className="ghost" onClick={() => { setFrom(''); setTo(''); }}>All time</button>
+      </div>
       <div className="stat-grid">
         <div className="card"><span className="muted">Orders</span><b>{orders.length}</b></div>
         <div className="card"><span className="muted">Revenue</span><b>{money(revenue)}</b></div>
@@ -53,13 +63,13 @@ function Overview({ orders, counters }) {
 function MenuAdmin({ counters, reloadCounters }) {
   const items = usePolling(() => api('/admin/menu-items'));
   const [counterName, setCounterName] = useState('');
-  const [item, setItem] = useState({ counterId: '', name: '', price: '' });
+  const [item, setItem] = useState({ counterId: '', name: '', price: '', imageUrl: '' });
   const [msg, setMsg] = useState('');
   const run = (p) => p.then(() => { setMsg(''); items.reload(); reloadCounters(); }).catch((e) => setMsg(e.message));
 
   return (
     <>
-      {msg && <p className="error">{msg}</p>}
+      {msg && <p className="error" role="alert">{msg}</p>}
       <div className="split even">
         <section className="card">
           <h3>Counters</h3>
@@ -80,12 +90,13 @@ function MenuAdmin({ counters, reloadCounters }) {
               <button className="ghost" onClick={() => run(api(`/admin/menu-items/${m.id}`, { method: 'PUT', body: { ...m, available: !m.available } }))}>{m.available ? 'Available' : 'Sold out'}</button>
             </div>
           ))}
-          <form className="row" onSubmit={(e) => { e.preventDefault(); run(api('/admin/menu-items', { method: 'POST', body: { ...item, available: true } })); setItem({ ...item, name: '', price: '' }); }}>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); run(api('/admin/menu-items', { method: 'POST', body: { ...item, imageUrl: item.imageUrl || null, available: true } })); setItem({ ...item, name: '', price: '', imageUrl: '' }); }}>
             <select value={item.counterId} onChange={(e) => setItem({ ...item, counterId: e.target.value })} required>
               <option value="">Counter…</option>{counters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
             <input placeholder="Name" value={item.name} onChange={(e) => setItem({ ...item, name: e.target.value })} required />
             <input placeholder="Price" type="number" min="0" step="0.5" value={item.price} onChange={(e) => setItem({ ...item, price: e.target.value })} required />
+            <input placeholder="Photo URL (optional)" type="url" pattern="https?://.*" value={item.imageUrl} onChange={(e) => setItem({ ...item, imageUrl: e.target.value })} />
             <button>Add</button>
           </form>
         </section>
@@ -120,7 +131,7 @@ function SlotsAdmin({ counters }) {
         <label>Date<input type="date" value={f.date} onChange={set('date')} /></label>
         <div className="row"><label>From<input type="time" value={f.from} onChange={set('from')} /></label><label>To<input type="time" value={f.to} onChange={set('to')} /></label></div>
         <div className="row"><label>Minutes each<input type="number" min="5" max="120" value={f.slotMinutes} onChange={set('slotMinutes')} /></label><label>Capacity<input type="number" min="1" max="500" value={f.capacity} onChange={set('capacity')} /></label></div>
-        {msg && <p className="notice">{msg}</p>}
+        {msg && <p className="notice" role="status">{msg}</p>}
         <button>Create slots</button>
       </form>
       <section className="card">
@@ -157,7 +168,7 @@ function UsersAdmin({ counters }) {
         <label>Password<PasswordInput minLength={8} value={f.password} onChange={set('password')} required /></label>
         <label>Role<select value={f.role} onChange={set('role')}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
         {f.role === 'COUNTER_STAFF' && <label>Counter<select value={f.counterId} onChange={set('counterId')} required><option value="">Choose…</option>{counters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
-        {msg && <p className="notice">{msg}</p>}
+        {msg && <p className="notice" role="status">{msg}</p>}
         <button>Create user</button>
       </form>
       <section className="card">
@@ -248,7 +259,7 @@ export default function Admin() {
     <>
       <h1>Admin</h1>
       <div className="tabs">{TABS.map((t) => <button key={t} className={t === tab ? undefined : 'ghost'} onClick={() => setTab(t)}>{t}</button>)}</div>
-      {(orders.error || counters.error) && <p className="error">{orders.error || counters.error}</p>}
+      {(orders.error || counters.error) && <p className="error" role="alert">{orders.error || counters.error}</p>}
       {tab === 'Overview' && <Overview orders={orders.data ?? []} counters={c} />}
       {tab === 'Orders' && <OrdersAdmin orders={orders.data ?? []} counters={c} />}
       {tab === 'Menu' && <MenuAdmin counters={c} reloadCounters={counters.reload} />}

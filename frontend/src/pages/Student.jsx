@@ -46,7 +46,9 @@ export default function Student() {
   const times = useSlotTimes(menu.data);
   const [pickupTime, setPickupTime] = useState('');
   const [msg, setMsg] = useState('');
+  const [fill, setFill] = useState(null);
   useReadyAlert(orders.data);
+  useEffect(() => { if (!msg) return undefined; const id = setTimeout(() => setMsg(''), 6000); return () => clearTimeout(id); }, [msg]);
 
   async function place(items) {
     setMsg('');
@@ -62,7 +64,16 @@ export default function Student() {
   }
 
   async function cancel(id) {
+    if (!window.confirm(`Cancel order #${id}?`)) return;
     try { await api(`/orders/${id}/cancel`, { method: 'POST' }); orders.reload(); } catch (e) { setMsg(e.message); }
+  }
+
+  function reorder(o) {
+    const onMenu = new Set((menu.data ?? []).map((m) => m.id));
+    const lines = o.items.filter((l) => onMenu.has(l.menuItemId));
+    setFill(Object.fromEntries(lines.map((l) => [l.menuItemId, l.quantity])));
+    setMsg(lines.length < o.items.length ? 'Added to your cart — some items are not on today’s menu.' : 'Added to your cart.');
+    document.getElementById('menu')?.scrollIntoView?.({ behavior: 'smooth' });
   }
 
   const counterName = Object.fromEntries((menu.data ?? []).map((m) => [m.counterId, m.counterName]));
@@ -78,7 +89,8 @@ export default function Student() {
       {(() => {
         const focus = active.find((o) => o.status === 'READY') ?? active[0];
         if (!focus) {
-          const items = menu.data?.length ?? 0;
+          if (!menu.data) return <div className="hero-card"><h3>Canteen status</h3><span className="big">…</span></div>;
+          const items = menu.data.length;
           return (
             <div className="hero-card">
               <div className="row"><h3>Canteen status</h3><span className="pill">{items ? 'OPEN' : 'CLOSED'}</span></div>
@@ -100,8 +112,8 @@ export default function Student() {
           </div>
         );
       })()}
-      {(menu.error || orders.error) && <p className="error">{menu.error || orders.error}</p>}
-      {msg && <p className="notice">{msg}</p>}
+      {(menu.error || orders.error) && <p className="error" role="alert">{menu.error || orders.error}</p>}
+      {msg && <p className="notice" role="status">{msg}</p>}
 
       {active.length > 0 && <div className="section-head"><h2>Your orders</h2><span>{active.length} active</span></div>}
       {active.length > 0 && (
@@ -127,9 +139,10 @@ export default function Student() {
         </section>
       )}
 
-      <div className="section-head"><h2>Today's menu</h2></div>
+      <div className="section-head" id="menu"><h2>Today's menu</h2></div>
       <MenuCart
         menu={menu.data}
+        fill={fill}
         onCheckout={place}
         checkoutLabel="Place order"
         extra={
@@ -146,7 +159,13 @@ export default function Student() {
         <section className="card">
           <h3>Past orders</h3>
           {past.map((o) => (
-            <div key={o.id} className="row"><span>#{o.id} · {new Date(o.createdAt).toLocaleDateString()}</span><span>{money(o.totalAmount)}</span><StatusBadge status={o.status} /></div>
+            <div key={o.id} className="row past-order">
+              <span>#{o.id} · {new Date(o.createdAt).toLocaleDateString()}<br />
+                <span className="muted">{o.items.map((l) => `${l.quantity}× ${l.name}`).join(', ')}</span></span>
+              <span>{money(o.totalAmount)}</span>
+              <StatusBadge status={o.status} />
+              <button className="ghost" aria-label={`Reorder order #${o.id}`} onClick={() => reorder(o)}>Reorder</button>
+            </div>
           ))}
         </section>
       )}
