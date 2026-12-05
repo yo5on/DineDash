@@ -28,3 +28,14 @@ interface CounterTicketRepository extends JpaRepository<CounterTicket, Long> {
 
     List<CounterTicket> findByCounterIdAndStatusInOrderByCreatedAt(Long counterId, List<TicketStatus> statuses);
 }
+
+interface CounterTicketLocks extends org.springframework.data.repository.Repository<CounterTicket, Long> {
+
+    /** Scalar read, so the ticket entity itself is first loaded after the order lock is held. */
+    @Query("select t.orderId from CounterTicket t where t.id = :id")
+    Optional<Long> findOrderIdOf(Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from CounterTicket t where t.id = :id")
+    Optional<CounterTicket> findForUpdate(Long id);
+}

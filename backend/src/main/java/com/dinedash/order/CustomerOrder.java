@@ -72,6 +72,11 @@ public class CustomerOrder {
         this.status = OrderStatus.CANCELLED;
     }
 
+    /** Set from the counter tickets' progress by TicketService. */
+    void setStatus(OrderStatus status) {
+        this.status = status;
+    }
+
     public Long getId() {
         return id;
     }

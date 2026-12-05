@@ -20,7 +20,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class OrderService {
 
-    public record Caller(long userId, Role role) {
+    /** The authenticated user; counterId is set only for counter staff. */
+    public record Caller(long userId, Role role, Long counterId) {
+        public Caller(long userId, Role role) {
+            this(userId, role, null);
+        }
     }
 
     public record Line(long menuItemId, int quantity) {
