@@ -78,14 +78,14 @@ export default function Counter() {
           {!tickets.data && !tickets.error && <p className="muted">Loading tickets…</p>}
           <div className="board">
             {COLUMNS.map((col) => (
-              <section key={col} className="column">
+              <section key={col} className={`column column-${col.toLowerCase()}`}>
                 <h3>{col} <span className="muted">({(tickets.data ?? []).filter((t) => t.status === col).length})</span></h3>
                 {(tickets.data ?? []).filter((t) => t.status === col).map((t) => (
                   <div key={t.id} className="card ticket">
                     <div className="row"><b className="token small">{t.token}</b><StatusBadge status={t.channel} /></div>
                     <ul>{t.items.map((i) => <li key={i.menuItemId ?? i.name}>{i.quantity} × {i.name}</li>)}</ul>
                     <p className="muted">Paid {time(t.createdAt)}{t.pickupTime && ` · pickup ${time(t.pickupTime)}`}</p>
-                    {NEXT[t.status] && <button onClick={() => advance(t)}>{t.status === 'QUEUED' ? 'Start preparing' : 'Mark ready'}</button>}
+                    {NEXT[t.status] && <button className={t.status === 'QUEUED' ? 'btn-start' : 'btn-ready'} onClick={() => advance(t)}>{t.status === 'QUEUED' ? '▶ Start preparing' : '✓ Mark ready'}</button>}
                   </div>
                 ))}
               </section>

@@ -61,7 +61,7 @@ export default function Billing() {
           <div key={o.id} className="row">
             <span>#{o.id} · {o.items.map((l) => `${l.quantity}× ${l.name}`).join(', ')}{o.pickupTime && ` · pickup ${time(o.pickupTime)}`}</span>
             <b>{money(o.totalAmount)}</b>
-            <span className="qty">
+            <span className="actions">
               <button onClick={() => pay(o.id)}>Mark paid</button>
               <button className="ghost" onClick={() => cancel(o.id)}>Cancel</button>
             </span>

@@ -135,8 +135,8 @@ describe('Counter screen', () => {
     expect(await screen.findByRole('heading', { name: 'South Indian counter' })).toBeInTheDocument();
     await screen.findByText('TOK001');
 
-    await u.click(screen.getByRole('button', { name: 'Start preparing' }));
-    await u.click(screen.getByRole('button', { name: 'Mark ready' }));
+    await u.click(screen.getByRole('button', { name: /Start preparing/ }));
+    await u.click(screen.getByRole('button', { name: /Mark ready/ }));
     expect(sent(spy, 'POST', '/tickets/1/status')).toEqual([{ status: 'PREPARING' }]);
     expect(sent(spy, 'POST', '/tickets/2/status')).toEqual([{ status: 'READY' }]);
   });
