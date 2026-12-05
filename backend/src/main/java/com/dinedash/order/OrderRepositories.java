@@ -17,6 +17,8 @@ interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Long> {
     List<CustomerOrder> findByStudentIdOrderByCreatedAtDesc(Long studentId);
 
     List<CustomerOrder> findByStatusOrderByCreatedAt(OrderStatus status);
+
+    Optional<CustomerOrder> findByToken(String token);
 }
 
 interface PaymentRepository extends JpaRepository<Payment, Long> {

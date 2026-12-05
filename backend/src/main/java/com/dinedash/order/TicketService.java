@@ -6,6 +6,7 @@ import com.dinedash.order.OrderService.Caller;
 import com.dinedash.user.Role;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -72,15 +73,54 @@ public class TicketService {
         }
         ticket.setStatus(target);
         events.log(orderId, ticketId, "TICKET_" + target, caller.userId());
+        rollUp(order, caller.userId());
+        return toResponse(ticket, order);
+    }
 
-        List<CounterTicket> all = tickets.findByOrderIdOrderByCounterId(orderId);
-        OrderStatus rolledUp = all.stream().allMatch(t -> t.getStatus() == TicketStatus.READY)
-                ? OrderStatus.READY : OrderStatus.PREPARING;
+    /**
+     * Pickup verification: the student shows their token at a counter; that counter's READY ticket becomes COLLECTED.
+     * Each counter hands over its own part; the order is COLLECTED once every counter has.
+     */
+    @Transactional
+    public TicketResponse collect(Caller caller, long counterId, String token) {
+        checkCounter(caller, counterId);
+        long orderId = orders.findByToken(token.trim().toUpperCase(Locale.ROOT))
+                .map(CustomerOrder::getId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No order with this token"));
+        CustomerOrder order = orders.findForUpdate(orderId).orElseThrow(TicketService::notFound);
+        long ticketId = tickets.findByOrderIdOrderByCounterId(orderId).stream()
+                .filter(t -> t.getCounterId() == counterId)
+                .map(CounterTicket::getId)
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "This order has nothing to collect at this counter"));
+        CounterTicket ticket = ticketLocks.findForUpdate(ticketId).orElseThrow(TicketService::notFound);
+
+        if (ticket.getStatus() != TicketStatus.READY) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ticket.getStatus() == TicketStatus.COLLECTED
+                    ? "Already collected" : "Not ready yet (" + ticket.getStatus() + ")");
+        }
+        ticket.setStatus(TicketStatus.COLLECTED);
+        events.log(orderId, ticketId, "TICKET_COLLECTED", caller.userId());
+        rollUp(order, caller.userId());
+        return toResponse(ticket, order);
+    }
+
+    /** Order status from its tickets: all collected -> COLLECTED, all ready or collected -> READY, else PREPARING. */
+    private void rollUp(CustomerOrder order, long actorId) {
+        List<TicketStatus> statuses = tickets.findByOrderIdOrderByCounterId(order.getId()).stream()
+                .map(CounterTicket::getStatus).toList();
+        OrderStatus rolledUp;
+        if (statuses.stream().allMatch(s -> s == TicketStatus.COLLECTED)) {
+            rolledUp = OrderStatus.COLLECTED;
+        } else if (statuses.stream().allMatch(s -> s == TicketStatus.READY || s == TicketStatus.COLLECTED)) {
+            rolledUp = OrderStatus.READY;
+        } else {
+            rolledUp = OrderStatus.PREPARING;
+        }
         if (order.getStatus() != rolledUp) {
             order.setStatus(rolledUp);
-            events.log(orderId, null, "ORDER_" + rolledUp, caller.userId());
+            events.log(order.getId(), null, "ORDER_" + rolledUp, actorId);
         }
-        return toResponse(ticket, order);
     }
 
     /** Counter staff work only their own counter; admins can act on any. */

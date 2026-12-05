@@ -151,4 +151,69 @@ class TicketApiTests {
                 .andReturn().getResponse().getContentAsString();
         assertThat(JsonPath.<List<Object>>read(queue, "$")).isEmpty();
     }
+
+    ResultActions pickup(String staff, long counterId, String token) throws Exception {
+        return mvc.perform(post("/api/counters/" + counterId + "/pickup").header("Authorization", staff)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"" + token + "\"}"));
+    }
+
+    void makeReady(String staff, long ticketId) throws Exception {
+        advance(staff, ticketId, "PREPARING").andExpect(status().isOk());
+        advance(staff, ticketId, "READY").andExpect(status().isOk());
+    }
+
+    @Test
+    void studentCollectsAtEachCounterWithTheirToken() throws Exception {
+        String order = paidOrder();
+        long orderId = TestAuth.id(order);
+        String token = JsonPath.read(order, "$.token");
+        makeReady(cookA, ticketAt(order, counterA));
+        makeReady(cookB, ticketAt(order, counterB));
+
+        pickup(cookA, counterA, " " + token.toLowerCase() + " ")   // typed casually at the counter
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COLLECTED"))
+                .andExpect(jsonPath("$.items[0].name").value("Plain Dosa"))
+                .andExpect(jsonPath("$.items[0].quantity").value(2));
+        orderStatus(orderId, "READY");   // tea still waiting at counter B
+
+        pickup(cookB, counterB, token).andExpect(status().isOk());
+        orderStatus(orderId, "COLLECTED");
+
+        pickup(cookA, counterA, token).andExpect(status().isConflict());   // no second hand-over
+        String queue = mvc.perform(get("/api/counters/" + counterA + "/tickets").header("Authorization", cookA))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<List<Object>>read(queue, "$")).isEmpty();   // collected tickets leave the screen
+    }
+
+    @Test
+    void earlyCollectionAtOneCounterDoesNotHoldBackTheOrder() throws Exception {
+        String order = paidOrder();
+        long orderId = TestAuth.id(order);
+        String token = JsonPath.read(order, "$.token");
+        makeReady(cookB, ticketAt(order, counterB));
+        pickup(cookB, counterB, token).andExpect(status().isOk());   // tea collected while dosa still queued
+        orderStatus(orderId, "PREPARING");
+
+        makeReady(cookA, ticketAt(order, counterA));
+        orderStatus(orderId, "READY");
+        pickup(cookA, counterA, token).andExpect(status().isOk());
+        orderStatus(orderId, "COLLECTED");
+    }
+
+    @Test
+    void pickupIsRefusedUnlessTheRightCounterAndReady() throws Exception {
+        String order = paidOrder();
+        String token = JsonPath.read(order, "$.token");
+
+        pickup(cookA, counterA, token).andExpect(status().isConflict());           // still QUEUED
+        pickup(cookA, counterA, "ZZZZZZ").andExpect(status().isNotFound());        // unknown token
+        pickup(cookA, counterA, "").andExpect(status().isBadRequest());
+        pickup(cookA, counterB, token).andExpect(status().isForbidden());         // not their counter
+        pickup(student, counterA, token).andExpect(status().isForbidden());       // students can't self-collect
+
+        long otherCounter = auth.createCounter(admin, "Juice " + System.nanoTime());
+        String cookC = auth.counterStaff(admin, "cook-c-" + System.nanoTime() + "@canteen.in", otherCounter);
+        pickup(cookC, otherCounter, token).andExpect(status().isNotFound());      // nothing ordered from this counter
+    }
 }
