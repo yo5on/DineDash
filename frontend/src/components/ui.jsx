@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useState } from 'react';
+
+export const money = (n) => `₹${Number(n ?? 0).toFixed(2)}`;
+export const time = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—');
+
+export function StatusBadge({ status }) {
+  return <span className={`badge badge-${String(status).toLowerCase()}`}>{String(status).replace('_', ' ')}</span>;
+}
+
+/** Load data from `fn`, re-run on `deps`, and optionally poll every `intervalMs` (live status updates). */
+export function usePolling(fn, deps = [], intervalMs = 0) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const load = useCallback(() => fn().then((d) => { setData(d); setError(''); }).catch((e) => setError(e.message)), deps);
+  useEffect(() => {
+    load();
+    if (!intervalMs) return undefined;
+    const id = setInterval(load, intervalMs);
+    return () => clearInterval(id);
+  }, [load, intervalMs]);
+  return { data, error, reload: load, setError };
+}
+
+/** Item picker + cart used by both the student menu and the billing POS. */
+export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
+  const [cart, setCart] = useState({});
+  const [busy, setBusy] = useState(false);
+  const byCounter = {};
+  for (const m of menu ?? []) (byCounter[m.counterName] ??= []).push(m);
+  const lines = (menu ?? []).filter((m) => cart[m.id]);
+  const total = lines.reduce((s, m) => s + Number(m.price) * cart[m.id], 0);
+  const change = (id, d) => setCart((c) => {
+    const q = Math.max(0, Math.min(20, (c[id] ?? 0) + d));
+    const next = { ...c, [id]: q };
+    if (!q) delete next[id];
+    return next;
+  });
+
+  async function checkout() {
+    setBusy(true);
+    try {
+      await onCheckout(lines.map((m) => ({ menuItemId: m.id, quantity: cart[m.id] })));
+      setCart({});
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="split">
+      <section>
+        {Object.entries(byCounter).map(([counter, items]) => (
+          <div key={counter} className="card">
+            <h3>{counter}</h3>
+            {items.map((m) => (
+              <div key={m.id} className="row">
+                <span>{m.name}</span>
+                <span className="muted">{money(m.price)}</span>
+                <span className="qty">
+                  <button className="ghost" onClick={() => change(m.id, -1)} disabled={!cart[m.id]}>−</button>
+                  <b>{cart[m.id] ?? 0}</b>
+                  <button className="ghost" onClick={() => change(m.id, 1)}>+</button>
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+        {menu && !menu.length && <p className="muted">No items on the menu right now.</p>}
+      </section>
+      <aside className="card cart">
+        <h3>Cart</h3>
+        {lines.length ? lines.map((m) => (
+          <div key={m.id} className="row"><span>{cart[m.id]} × {m.name}</span><span>{money(Number(m.price) * cart[m.id])}</span></div>
+        )) : <p className="muted">Nothing added yet.</p>}
+        <div className="row total"><span>Total</span><b>{money(total)}</b></div>
+        {extra}
+        <button onClick={checkout} disabled={!lines.length || busy}>{busy ? 'Placing…' : checkoutLabel}</button>
+      </aside>
+    </div>
+  );
+}

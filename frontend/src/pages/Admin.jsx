@@ -1,4 +1,188 @@
-// Placeholder screen; built out on feature/admin-dashboard.
+import { useState } from 'react';
+import { api } from '../api.js';
+import { money, usePolling } from '../components/ui.jsx';
+
+const STATUSES = ['PENDING_PAYMENT', 'PAID', 'PREPARING', 'READY', 'COLLECTED', 'CANCELLED'];
+const ROLES = ['STUDENT', 'BILLING_STAFF', 'COUNTER_STAFF', 'ADMIN'];
+
+const loadOrders = () => Promise.all(STATUSES.map((s) => api(`/orders?status=${s}`))).then((l) => l.flat());
+
+function Bars({ data }) {
+  const max = Math.max(1, ...data.map(([, v]) => v));
+  return data.length ? (
+    <div className="bars">
+      {data.map(([k, v]) => (
+        <div key={k} className="bar-row"><span>{k}</span><div className="bar"><i style={{ width: `${(v / max) * 100}%` }} /></div><b>{v}</b></div>
+      ))}
+    </div>
+  ) : <p className="muted">No data yet.</p>;
+}
+
+function Overview({ orders, counters }) {
+  const paid = orders.filter((o) => o.paidAt);
+  const revenue = paid.reduce((s, o) => s + Number(o.totalAmount), 0);
+  const count = (key) => Object.entries(orders.reduce((a, o) => { const k = key(o); a[k] = (a[k] ?? 0) + 1; return a; }, {}));
+  const popular = {};
+  for (const o of paid) for (const l of o.items) popular[l.name] = (popular[l.name] ?? 0) + l.quantity;
+  const load = {};
+  for (const o of paid) for (const t of o.tickets) { const n = counters.find((c) => c.id === t.counterId)?.name ?? t.counterId; load[n] = (load[n] ?? 0) + 1; }
+  const waits = paid.filter((o) => o.paidAt && o.createdAt).map((o) => (new Date(o.paidAt) - new Date(o.createdAt)) / 60000);
+  const avgWait = waits.length ? waits.reduce((a, b) => a + b, 0) / waits.length : 0;
+
+  return (
+    <>
+      <div className="stat-grid">
+        <div className="card"><span className="muted">Orders</span><b>{orders.length}</b></div>
+        <div className="card"><span className="muted">Revenue</span><b>{money(revenue)}</b></div>
+        <div className="card"><span className="muted">In kitchen</span><b>{orders.filter((o) => ['PAID', 'PREPARING'].includes(o.status)).length}</b></div>
+        <div className="card"><span className="muted">Avg order → payment</span><b>{avgWait.toFixed(1)} min</b></div>
+      </div>
+      <div className="split even">
+        <section className="card"><h3>Peak hours</h3><Bars data={count((o) => `${String(new Date(o.createdAt).getHours()).padStart(2, '0')}:00`).sort()} /></section>
+        <section className="card"><h3>Food popularity</h3><Bars data={Object.entries(popular).sort((a, b) => b[1] - a[1]).slice(0, 8)} /></section>
+        <section className="card"><h3>Counter utilisation (tickets)</h3><Bars data={Object.entries(load)} /></section>
+        <section className="card"><h3>Orders by status</h3><Bars data={count((o) => o.status)} /></section>
+        <section className="card"><h3>Channel</h3><Bars data={count((o) => o.channel)} /></section>
+      </div>
+    </>
+  );
+}
+
+function MenuAdmin({ counters, reloadCounters }) {
+  const items = usePolling(() => api('/admin/menu-items'));
+  const [counterName, setCounterName] = useState('');
+  const [item, setItem] = useState({ counterId: '', name: '', price: '' });
+  const [msg, setMsg] = useState('');
+  const run = (p) => p.then(() => { setMsg(''); items.reload(); reloadCounters(); }).catch((e) => setMsg(e.message));
+
+  return (
+    <>
+      {msg && <p className="error">{msg}</p>}
+      <div className="split even">
+        <section className="card">
+          <h3>Counters</h3>
+          {counters.map((c) => (
+            <div key={c.id} className="row"><span>{c.name}</span>
+              <button className="ghost" onClick={() => run(api(`/admin/counters/${c.id}`, { method: 'PUT', body: { name: c.name, active: !c.active } }))}>{c.active ? 'Active' : 'Inactive'}</button>
+            </div>
+          ))}
+          <form className="row" onSubmit={(e) => { e.preventDefault(); run(api('/admin/counters', { method: 'POST', body: { name: counterName, active: true } })); setCounterName(''); }}>
+            <input placeholder="New counter" value={counterName} onChange={(e) => setCounterName(e.target.value)} required />
+            <button>Add</button>
+          </form>
+        </section>
+        <section className="card">
+          <h3>Menu items</h3>
+          {items.data?.map((m) => (
+            <div key={m.id} className="row"><span>{m.name}</span><span className="muted">{counters.find((c) => c.id === m.counterId)?.name}</span><span>{money(m.price)}</span>
+              <button className="ghost" onClick={() => run(api(`/admin/menu-items/${m.id}`, { method: 'PUT', body: { ...m, available: !m.available } }))}>{m.available ? 'Available' : 'Sold out'}</button>
+            </div>
+          ))}
+          <form className="row" onSubmit={(e) => { e.preventDefault(); run(api('/admin/menu-items', { method: 'POST', body: { ...item, available: true } })); setItem({ ...item, name: '', price: '' }); }}>
+            <select value={item.counterId} onChange={(e) => setItem({ ...item, counterId: e.target.value })} required>
+              <option value="">Counter…</option>{counters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <input placeholder="Name" value={item.name} onChange={(e) => setItem({ ...item, name: e.target.value })} required />
+            <input placeholder="Price" type="number" min="0" step="0.5" value={item.price} onChange={(e) => setItem({ ...item, price: e.target.value })} required />
+            <button>Add</button>
+          </form>
+        </section>
+      </div>
+    </>
+  );
+}
+
+function SlotsAdmin({ counters }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [f, setF] = useState({ counterId: '', date: today, from: '12:00', to: '14:00', slotMinutes: 15, capacity: 30 });
+  const [msg, setMsg] = useState('');
+  const slots = usePolling(() => (f.counterId ? api(`/counters/${f.counterId}/slots`) : Promise.resolve([])), [f.counterId]);
+
+  async function submit(e) {
+    e.preventDefault();
+    try {
+      const made = await api(`/admin/counters/${f.counterId}/slots`, { method: 'POST', body: {
+        startsAt: new Date(`${f.date}T${f.from}`).toISOString(), endsAt: new Date(`${f.date}T${f.to}`).toISOString(),
+        slotMinutes: Number(f.slotMinutes), capacity: Number(f.capacity) } });
+      setMsg(`Created ${made.length} slots.`);
+      slots.reload();
+    } catch (err) { setMsg(err.message); }
+  }
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  return (
+    <div className="split even">
+      <form className="card" onSubmit={submit}>
+        <h3>Generate pickup slots</h3>
+        <label>Counter<select value={f.counterId} onChange={set('counterId')} required><option value="">Choose…</option>{counters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label>Date<input type="date" value={f.date} onChange={set('date')} /></label>
+        <div className="row"><label>From<input type="time" value={f.from} onChange={set('from')} /></label><label>To<input type="time" value={f.to} onChange={set('to')} /></label></div>
+        <div className="row"><label>Minutes each<input type="number" min="5" max="120" value={f.slotMinutes} onChange={set('slotMinutes')} /></label><label>Capacity<input type="number" min="1" max="500" value={f.capacity} onChange={set('capacity')} /></label></div>
+        {msg && <p className="notice">{msg}</p>}
+        <button>Create slots</button>
+      </form>
+      <section className="card">
+        <h3>Upcoming slots</h3>
+        {slots.data?.length ? <Bars data={slots.data.map((s) => [new Date(s.startsAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }), s.booked])} /> : <p className="muted">Pick a counter with slots.</p>}
+        {slots.data?.length > 0 && <p className="muted">Bars show places booked (capacity {slots.data[0].capacity}).</p>}
+      </section>
+    </div>
+  );
+}
+
+function UsersAdmin({ counters }) {
+  const users = usePolling(() => api('/admin/users'));
+  const [f, setF] = useState({ fullName: '', email: '', password: '', role: 'BILLING_STAFF', counterId: '' });
+  const [msg, setMsg] = useState('');
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  async function submit(e) {
+    e.preventDefault();
+    try {
+      await api('/admin/users', { method: 'POST', body: { ...f, counterId: f.role === 'COUNTER_STAFF' ? Number(f.counterId) : null } });
+      setMsg(`Created ${f.email}.`);
+      setF({ ...f, fullName: '', email: '', password: '' });
+      users.reload();
+    } catch (err) { setMsg(err.message); }
+  }
+
+  return (
+    <div className="split even">
+      <form className="card" onSubmit={submit}>
+        <h3>Add staff</h3>
+        <label>Full name<input value={f.fullName} onChange={set('fullName')} required /></label>
+        <label>Email<input type="email" value={f.email} onChange={set('email')} required /></label>
+        <label>Password<input type="password" minLength={8} value={f.password} onChange={set('password')} required /></label>
+        <label>Role<select value={f.role} onChange={set('role')}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
+        {f.role === 'COUNTER_STAFF' && <label>Counter<select value={f.counterId} onChange={set('counterId')} required><option value="">Choose…</option>{counters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+        {msg && <p className="notice">{msg}</p>}
+        <button>Create user</button>
+      </form>
+      <section className="card">
+        <h3>Users</h3>
+        {users.data?.map((u) => <div key={u.id} className="row"><span>{u.fullName}</span><span className="muted">{u.email}</span><span>{u.role}</span></div>)}
+      </section>
+    </div>
+  );
+}
+
+const TABS = ['Overview', 'Menu', 'Slots', 'Users'];
+
 export default function Admin() {
-  return <h1>Admin dashboard</h1>;
+  const [tab, setTab] = useState('Overview');
+  const orders = usePolling(loadOrders, [], 10000);
+  const counters = usePolling(() => api('/counters'));
+  const c = counters.data ?? [];
+
+  return (
+    <>
+      <h1>Admin</h1>
+      <div className="tabs">{TABS.map((t) => <button key={t} className={t === tab ? undefined : 'ghost'} onClick={() => setTab(t)}>{t}</button>)}</div>
+      {(orders.error || counters.error) && <p className="error">{orders.error || counters.error}</p>}
+      {tab === 'Overview' && <Overview orders={orders.data ?? []} counters={c} />}
+      {tab === 'Menu' && <MenuAdmin counters={c} reloadCounters={counters.reload} />}
+      {tab === 'Slots' && <SlotsAdmin counters={c} />}
+      {tab === 'Users' && <UsersAdmin counters={c} />}
+    </>
+  );
 }
