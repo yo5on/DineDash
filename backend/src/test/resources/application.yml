@@ -3,6 +3,10 @@ spring:
     url: jdbc:h2:mem:dinedash;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
     username: sa
     password:
+  mvc:
+    # return 400/409 as RFC 7807 JSON with a "detail" message the frontend shows
+    problemdetails:
+      enabled: true
   jpa:
     open-in-view: false
     hibernate:
