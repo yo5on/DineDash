@@ -162,3 +162,5 @@ select { font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--line); 
   color: var(--muted); background: transparent; border: 0; border-radius: 6px; box-shadow: none;
 }
 .password-field .reveal:hover { color: var(--ink); background: #f3f4f6; }
+.ticket-status { border-top: 1px solid var(--line); margin-top: 0.5rem; padding-top: 0.25rem; font-size: 0.9rem; }
+.ticket-status .row { padding: 0.2rem 0; }

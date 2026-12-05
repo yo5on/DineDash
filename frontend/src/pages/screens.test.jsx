@@ -167,3 +167,20 @@ describe('Counter screen', () => {
     expect(await screen.findByText('Order is not ready yet')).toBeInTheDocument();
   });
 });
+
+describe('Student order card', () => {
+  it('names each counter and shows its ticket status', async () => {
+    mockApi({
+      'GET /auth/me': { id: 1, fullName: 'T', role: 'STUDENT' }, 'GET /menu': MENU,
+      'GET /counters/1/slots': [], 'GET /counters/2/slots': [],
+      'GET /orders/mine': [order({ status: 'PREPARING', token: 'AMX98N', tickets: [{ id: 1, counterId: 1, status: 'PREPARING' }, { id: 2, counterId: 2, status: 'QUEUED' }] })],
+    });
+    const { container } = renderApp(<Student />, { loggedIn: true });
+    await screen.findByText('AMX98N');
+    await waitFor(() => expect(container.querySelector('.ticket-status')).toHaveTextContent('South Indian'));
+    const card = within(container.querySelector('.ticket-status'));
+    expect(card.getByText('Meals')).toBeInTheDocument();
+    expect(card.getByText('PREPARING')).toBeInTheDocument();
+    expect(card.queryByText(/Counter 1/)).not.toBeInTheDocument();
+  });
+});
