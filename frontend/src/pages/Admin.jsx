@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { money, usePolling } from '../components/ui.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 const STATUSES = ['PENDING_PAYMENT', 'PAID', 'PREPARING', 'READY', 'COLLECTED', 'CANCELLED'];
 const ROLES = ['STUDENT', 'BILLING_STAFF', 'COUNTER_STAFF', 'ADMIN'];
@@ -152,7 +153,7 @@ function UsersAdmin({ counters }) {
         <h3>Add staff</h3>
         <label>Full name<input value={f.fullName} onChange={set('fullName')} required /></label>
         <label>Email<input type="email" value={f.email} onChange={set('email')} required /></label>
-        <label>Password<input type="password" minLength={8} value={f.password} onChange={set('password')} required /></label>
+        <label>Password<PasswordInput minLength={8} value={f.password} onChange={set('password')} required /></label>
         <label>Role<select value={f.role} onChange={set('role')}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
         {f.role === 'COUNTER_STAFF' && <label>Counter<select value={f.counterId} onChange={set('counterId')} required><option value="">Choose…</option>{counters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
         {msg && <p className="notice">{msg}</p>}

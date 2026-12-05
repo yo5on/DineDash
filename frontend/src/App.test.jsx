@@ -26,7 +26,7 @@ describe('login and role routing', () => {
     const u = userEvent.setup();
     renderApp(<App />, { route: '/login' });
     await u.type(screen.getByLabelText(/email or username/i), 'student@college.edu');
-    await u.type(screen.getByLabelText(/password/i), 'secret123');
+    await u.type(screen.getByLabelText(/^password/i, { selector: 'input' }), 'secret123');
     await u.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'Order ahead' })).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe('login and role routing', () => {
     const u = userEvent.setup();
     renderApp(<App />, { route: '/login' });
     await u.type(screen.getByLabelText(/email or username/i), 'x');
-    await u.type(screen.getByLabelText(/password/i), 'y');
+    await u.type(screen.getByLabelText(/^password/i, { selector: 'input' }), 'y');
     await u.click(screen.getByRole('button', { name: 'Log in' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
   });

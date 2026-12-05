@@ -154,3 +154,11 @@ select { font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--line); 
 .scanner-view { width: 100%; max-width: 22rem; margin: 0.5rem auto; border-radius: var(--radius); overflow: hidden; }
 .methods > span:first-child { flex: 0 0 auto; min-width: 0; }
 .pickup-form { justify-content: flex-start; align-items: flex-end; }
+.password-field { position: relative; display: block; }
+.password-field input { width: 100%; padding-right: 2.75rem; }
+.password-field .reveal {
+  position: absolute; top: 50%; right: 0.4rem; transform: translateY(-50%);
+  display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
+  color: var(--muted); background: transparent; border: 0; border-radius: 6px; box-shadow: none;
+}
+.password-field .reveal:hover { color: var(--ink); background: #f3f4f6; }
