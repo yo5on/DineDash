@@ -27,7 +27,7 @@ export default function Login() {
     <form onSubmit={submit}>
       <h1>Welcome back</h1>
       <p className="lede">Log in to order ahead and skip the queue.</p>
-      <label>Email <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+      <label>Email or username <input type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
       <label>Password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit">Log in</button>
