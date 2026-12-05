@@ -14,7 +14,7 @@ function Bars({ data }) {
   return data.length ? (
     <div className="bars">
       {data.map(([k, v]) => (
-        <div key={k} className="bar-row"><span>{k}</span><div className="bar"><i style={{ width: `${(v / max) * 100}%` }} /></div><b>{v}</b></div>
+        <div key={k} className="bar-row"><span title={k}>{k}</span><div className="bar"><i style={{ width: `${(v / max) * 100}%` }} /></div><b>{v}</b></div>
       ))}
     </div>
   ) : <p className="muted">No data yet.</p>;
@@ -43,8 +43,8 @@ function Overview({ orders, counters }) {
         <section className="card"><h3>Peak hours</h3><Bars data={count((o) => `${String(new Date(o.createdAt).getHours()).padStart(2, '0')}:00`).sort()} /></section>
         <section className="card"><h3>Food popularity</h3><Bars data={Object.entries(popular).sort((a, b) => b[1] - a[1]).slice(0, 8)} /></section>
         <section className="card"><h3>Counter utilisation (tickets)</h3><Bars data={Object.entries(load)} /></section>
-        <section className="card"><h3>Orders by status</h3><Bars data={count((o) => o.status)} /></section>
-        <section className="card"><h3>Channel</h3><Bars data={count((o) => o.channel)} /></section>
+        <section className="card"><h3>Orders by status</h3><Bars data={count((o) => o.status.replace('_', ' ').toLowerCase())} /></section>
+        <section className="card"><h3>Channel</h3><Bars data={count((o) => (o.channel === 'WALK_IN' ? 'walk-in' : 'online'))} /></section>
       </div>
     </>
   );

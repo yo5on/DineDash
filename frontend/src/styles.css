@@ -206,3 +206,4 @@ input.search { width: 12rem; padding: 0.45rem 0.7rem; }
   .tabs { overflow-x: auto; scrollbar-width: none; }
   .tabs button { flex: 0 0 auto; }
 }
+.bar-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
