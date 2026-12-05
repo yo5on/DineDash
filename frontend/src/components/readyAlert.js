@@ -7,7 +7,7 @@ export function askNotificationPermission() {
   } catch { /* not supported */ }
 }
 
-function beep() {
+export function beep() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const osc = ctx.createOscillator();

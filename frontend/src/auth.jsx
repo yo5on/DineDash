@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, getToken, setToken } from './api.js';
+import { SESSION_EXPIRED, api, getToken, setToken } from './api.js';
 
 const AuthContext = createContext(null);
 
@@ -14,6 +14,13 @@ export function AuthProvider({ children }) {
       .then(setUser)
       .catch(() => setToken(null))
       .finally(() => setLoading(false));
+  }, []);
+
+  // Any request rejected with 401 logs the user out; the route guards then show the login page.
+  useEffect(() => {
+    const expire = () => setUser(null);
+    window.addEventListener(SESSION_EXPIRED, expire);
+    return () => window.removeEventListener(SESSION_EXPIRED, expire);
   }, []);
 
   async function login(email, password) {

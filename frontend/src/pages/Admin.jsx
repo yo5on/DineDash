@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { money, usePolling } from '../components/ui.jsx';
+import { StatusBadge, money, usePolling } from '../components/ui.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
+import { download, ordersToCsv } from '../components/csv.js';
 
 const STATUSES = ['PENDING_PAYMENT', 'PAID', 'PREPARING', 'READY', 'COLLECTED', 'CANCELLED'];
 const ROLES = ['STUDENT', 'BILLING_STAFF', 'COUNTER_STAFF', 'ADMIN'];
@@ -167,7 +168,75 @@ function UsersAdmin({ counters }) {
   );
 }
 
-const TABS = ['Overview', 'Menu', 'Slots', 'Users'];
+
+const localDate = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+function OrdersAdmin({ orders, counters }) {
+  const [date, setDate] = useState(localDate(new Date().toISOString()));
+  const [status, setStatus] = useState('');
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(null);
+  const name = (id) => counters.find((c) => c.id === id)?.name ?? `Counter ${id}`;
+  const term = q.trim().toUpperCase().replace(/^#/, '');
+  const shown = orders
+    .filter((o) => !date || localDate(o.createdAt) === date)
+    .filter((o) => !status || o.status === status)
+    .filter((o) => !term || String(o.id) === term || (o.token ?? '').includes(term))
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  function exportCsv() {
+    const { orderCsv, itemCsv } = ordersToCsv(shown, name);
+    const tag = date || 'all';
+    download(`dinedash-orders-${tag}.csv`, orderCsv);
+    download(`dinedash-order-items-${tag}.csv`, itemCsv);
+  }
+  const total = shown.filter((o) => o.paidAt).reduce((s, o) => s + Number(o.totalAmount), 0);
+
+  return (
+    <section className="card">
+      <div className="filters">
+        <label>Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label>Status<select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">All</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
+        </select></label>
+        <label>Search<input placeholder="Order # or token" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <button type="button" className="ghost" onClick={() => setDate('')}>All dates</button>
+        <button type="button" onClick={exportCsv} disabled={!shown.length}>Export CSV</button>
+      </div>
+      <p className="muted">{shown.length} order{shown.length === 1 ? '' : 's'} · {money(total)} paid</p>
+      <div className="table-wrap">
+        <table className="orders">
+          <thead><tr><th>#</th><th>Time</th><th>Channel</th><th>Items</th><th>Total</th><th>Token</th><th>Status</th></tr></thead>
+          <tbody>
+            {shown.map((o) => [
+              <tr key={o.id} onClick={() => setOpen(open === o.id ? null : o.id)} className={open === o.id ? 'open' : undefined}>
+                <td>{o.id}</td>
+                <td>{new Date(o.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</td>
+                <td>{o.channel === 'WALK_IN' ? 'Walk-in' : 'Online'}</td>
+                <td>{o.items.reduce((n, l) => n + l.quantity, 0)}</td>
+                <td>{money(o.totalAmount)}</td>
+                <td className="mono">{o.token ?? '—'}</td>
+                <td><StatusBadge status={o.status} /></td>
+              </tr>,
+              open === o.id && (
+                <tr key={`${o.id}-detail`} className="detail"><td colSpan={7}>
+                  <ul>{o.items.map((l) => <li key={l.menuItemId}>{l.quantity} × {l.name} · {money(l.unitPrice)} · {name(l.counterId)}</li>)}</ul>
+                  <p className="muted">
+                    {o.paidAt ? `Paid ${new Date(o.paidAt).toLocaleTimeString([], { timeStyle: 'short' })}` : 'Not paid'}
+                    {o.pickupTime && ` · pickup ${new Date(o.pickupTime).toLocaleTimeString([], { timeStyle: 'short' })}`}
+                    {o.tickets.length > 0 && ` · ${o.tickets.map((t) => `${name(t.counterId)}: ${t.status}`).join(', ')}`}
+                  </p>
+                </td></tr>
+              ),
+            ])}
+          </tbody>
+        </table>
+        {!shown.length && <p className="muted">No orders match.</p>}
+      </div>
+    </section>
+  );
+}
+
+const TABS = ['Overview', 'Orders', 'Menu', 'Slots', 'Users'];
 
 export default function Admin() {
   const [tab, setTab] = useState('Overview');
@@ -181,6 +250,7 @@ export default function Admin() {
       <div className="tabs">{TABS.map((t) => <button key={t} className={t === tab ? undefined : 'ghost'} onClick={() => setTab(t)}>{t}</button>)}</div>
       {(orders.error || counters.error) && <p className="error">{orders.error || counters.error}</p>}
       {tab === 'Overview' && <Overview orders={orders.data ?? []} counters={c} />}
+      {tab === 'Orders' && <OrdersAdmin orders={orders.data ?? []} counters={c} />}
       {tab === 'Menu' && <MenuAdmin counters={c} reloadCounters={counters.reload} />}
       {tab === 'Slots' && <SlotsAdmin counters={c} />}
       {tab === 'Users' && <UsersAdmin counters={c} />}

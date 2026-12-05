@@ -87,3 +87,28 @@ describe('login and role routing', () => {
     expect(getToken()).toBeNull();
   });
 });
+
+describe('expired session', () => {
+  it('returns to the login page when the backend rejects the token mid-session', async () => {
+    let expired = false;
+    mockApi({
+      'GET /auth/me': { id: 1, fullName: 'T', role: 'STUDENT' },
+      'GET /menu': [], 'GET /orders/mine': () => { if (expired) throw { status: 401, detail: 'expired' }; return []; },
+    });
+    renderApp(<App />, { route: '/student', loggedIn: true });
+    await screen.findByRole('heading', { name: 'Order ahead' });
+    expired = true;
+    expect(await screen.findByRole('heading', { name: 'Welcome back' }, { timeout: 7000 })).toBeInTheDocument();
+    expect(getToken()).toBeNull();
+  }, 10000);
+
+  it('does not treat a wrong password as an expired session', async () => {
+    mockApi({ 'POST /auth/login': () => { throw { status: 401, detail: 'Invalid email or password' }; } });
+    const u = userEvent.setup();
+    renderApp(<App />, { route: '/login' });
+    await u.type(screen.getByLabelText(/email or username/i), 'x');
+    await u.type(screen.getByLabelText(/^password/i, { selector: 'input' }), 'y');
+    await u.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+  });
+});

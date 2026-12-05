@@ -10,6 +10,10 @@ export default function Billing() {
   const [method, setMethod] = useState('CASH');
   const [paid, setPaid] = useState(null);
   const [msg, setMsg] = useState('');
+  const [q, setQ] = useState('');
+  const term = q.trim().toLowerCase().replace(/^#/, '');
+  const waiting = (pending.data ?? []).filter((o) => !term || String(o.id) === term
+    || o.items.some((l) => l.name.toLowerCase().includes(term)));
 
   async function pay(id) {
     setMsg('');
@@ -49,8 +53,11 @@ export default function Billing() {
       )}
 
       <section className="card">
-        <h3>Online orders waiting for payment</h3>
-        {pending.data?.length ? pending.data.map((o) => (
+        <div className="row">
+          <h3>Online orders waiting for payment ({pending.data?.length ?? 0})</h3>
+          <input className="search" placeholder="Order # or item" aria-label="Search waiting orders" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        {waiting.length ? waiting.map((o) => (
           <div key={o.id} className="row">
             <span>#{o.id} · {o.items.map((l) => `${l.quantity}× ${l.name}`).join(', ')}{o.pickupTime && ` · pickup ${time(o.pickupTime)}`}</span>
             <b>{money(o.totalAmount)}</b>
@@ -59,7 +66,7 @@ export default function Billing() {
               <button className="ghost" onClick={() => cancel(o.id)}>Cancel</button>
             </span>
           </div>
-        )) : <p className="muted">No unpaid orders.</p>}
+        )) : <p className="muted">{term ? 'No waiting order matches.' : 'No unpaid orders.'}</p>}
       </section>
 
       <h2>Walk-in order</h2>
