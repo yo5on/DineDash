@@ -22,9 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     public record RegisterRequest(
-            @NotBlank @Size(max = 120) String fullName,
-            @NotBlank @Email @Size(max = 160) String email,
-            @NotBlank @Size(min = 8, max = 72) String password) {
+            @NotBlank(message = "Enter your full name") @Size(max = 120, message = "Name must be at most 120 characters") String fullName,
+            @NotBlank(message = "Enter your email") @Email(message = "Enter a valid email address")
+            @Size(max = 160, message = "Email must be at most 160 characters") String email,
+            @NotBlank(message = "Enter a password") @Size(min = 8, max = 72, message = "Password must be 8 to 72 characters") String password) {
     }
 
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {

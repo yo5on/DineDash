@@ -58,7 +58,18 @@ class AuthFlowTests {
     void shortPasswordAndBadEmailAreRejected() throws Exception {
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\":\"X\",\"email\":\"not-an-email\",\"password\":\"short\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("Enter a valid email address"),
+                        org.hamcrest.Matchers.containsString("Password must be 8 to 72 characters"))));
+    }
+
+    @Test
+    void builtInValidationMessagesNameTheField() throws Exception {
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"\",\"password\":\"x\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("email must not be blank."));
     }
 
     @Test
