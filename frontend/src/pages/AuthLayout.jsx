@@ -16,7 +16,7 @@ export default function AuthLayout({ children }) {
         <div className="stats">
           <span>Order ahead</span>
           <span>Pick your slot</span>
-          <span>Pay online</span>
+          <span>Scan &amp; collect</span>
         </div>
       </aside>
     </div>
