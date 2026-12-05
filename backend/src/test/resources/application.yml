@@ -9,3 +9,10 @@ spring:
       ddl-auto: validate
   flyway:
     locations: classpath:db/migration
+
+dinedash:
+  jwt:
+    secret: test-secret-only-for-automated-tests-0123456789
+  admin:
+    email: admin@dinedash.test
+    password: admin-test-pass

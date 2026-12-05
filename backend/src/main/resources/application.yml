@@ -20,3 +20,12 @@ management:
     web:
       exposure:
         include: health,info
+
+dinedash:
+  jwt:
+    # required, at least 32 bytes; never commit a real secret
+    secret: ${JWT_SECRET}
+    ttl: ${JWT_TTL:8h}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
