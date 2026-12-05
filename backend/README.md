@@ -84,3 +84,15 @@ Ticket updates lock the order row, so counters finishing at the same moment can'
 The student collects at each counter that has part of the order. That counter's ticket must be `READY` and becomes `COLLECTED`.
 The order is `COLLECTED` once every counter has handed over, and stays `READY` while the other parts are ready.
 Errors: 404 unknown token or nothing from this counter, 409 not ready or already collected, 403 another counter's staff.
+
+## Pickup slots and capacity
+
+| Method | Path | Who | Body |
+|--------|------|-----|------|
+| POST | `/api/admin/counters/{counterId}/slots` | ADMIN | `startsAt`, `endsAt`, `slotMinutes` (5–120), `capacity` (1–500): creates back-to-back slots, at most 96 per request |
+| GET | `/api/counters/{counterId}/slots` | logged in | — (upcoming slots with `capacity`, `booked`, `remaining`) |
+
+Students can add an optional `pickupTime` to `POST /api/orders`. It must equal a slot's `startsAt`.
+This reserves one place in that slot at every counter in the order, all or nothing: 409 if a slot is full, 400 if a counter has no slot at that time.
+Cancelling an unpaid order gives the places back. Walk-in orders can't have a pickup time.
+Each reservation is a single `UPDATE ... SET booked = booked + 1 WHERE ... AND booked < capacity`, so the database row lock decides who gets the last place; `CHECK (booked <= capacity)` is the backstop.

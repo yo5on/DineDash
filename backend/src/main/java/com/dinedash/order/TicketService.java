@@ -20,7 +20,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class TicketService {
 
     public record TicketResponse(Long id, Long orderId, String token, OrderChannel channel, Long counterId,
-                                 TicketStatus status, OffsetDateTime createdAt, OffsetDateTime updatedAt,
+                                 TicketStatus status, OffsetDateTime pickupTime, OffsetDateTime createdAt,
+                                 OffsetDateTime updatedAt,
                                  List<Item> items) {
 
         public record Item(String name, int quantity) {
@@ -144,7 +145,7 @@ public class TicketService {
                 .map(i -> new TicketResponse.Item(menu.get(i.getMenuItemId()).getName(), i.getQuantity()))
                 .toList();
         return new TicketResponse(ticket.getId(), order.getId(), order.getToken(), order.getChannel(), ticket.getCounterId(),
-                ticket.getStatus(), ticket.getCreatedAt(), ticket.getUpdatedAt(), items);
+                ticket.getStatus(), order.getPickupTime(), ticket.getCreatedAt(), ticket.getUpdatedAt(), items);
     }
 
     private static ResponseStatusException notFound() {

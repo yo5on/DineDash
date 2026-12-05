@@ -4,8 +4,10 @@ import com.dinedash.menu.FoodCounter;
 import com.dinedash.menu.FoodCounterRepository;
 import com.dinedash.menu.MenuItem;
 import com.dinedash.menu.MenuItemRepository;
+import com.dinedash.slot.SlotService;
 import com.dinedash.user.Role;
 import java.security.SecureRandom;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,21 +44,35 @@ public class OrderService {
     private final FoodCounterRepository counters;
     private final CounterTicketRepository tickets;
     private final OrderEventLog events;
+    private final SlotService slots;
     private final SecureRandom random = new SecureRandom();
 
     public OrderService(CustomerOrderRepository orders, PaymentRepository payments, MenuItemRepository menuItems,
-                        FoodCounterRepository counters, CounterTicketRepository tickets, OrderEventLog events) {
+                        FoodCounterRepository counters, CounterTicketRepository tickets, OrderEventLog events,
+                        SlotService slots) {
         this.orders = orders;
         this.payments = payments;
         this.menuItems = menuItems;
         this.counters = counters;
         this.tickets = tickets;
         this.events = events;
+        this.slots = slots;
     }
 
-    /** Students place ONLINE orders for themselves; billing staff place WALK_IN orders at the POS. */
-    @Transactional
     public OrderResponse create(Caller caller, List<Line> lines) {
+        return create(caller, lines, null);
+    }
+
+    /**
+     * Students place ONLINE orders for themselves; billing staff place WALK_IN orders at the POS.
+     * A student may pick a pickup time: one place is then reserved in that slot at every counter in the order
+     * (all or nothing), and given back if the order is cancelled before payment.
+     */
+    @Transactional
+    public OrderResponse create(Caller caller, List<Line> lines, OffsetDateTime pickupTime) {
+        if (pickupTime != null && caller.role() != Role.STUDENT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pickup times are only for online orders");
+        }
         OrderChannel channel = switch (caller.role()) {
             case STUDENT -> OrderChannel.ONLINE;
             case BILLING_STAFF -> OrderChannel.WALK_IN;
@@ -79,7 +95,7 @@ public class OrderService {
                         found.values().stream().map(MenuItem::getCounterId).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(FoodCounter::getId, FoodCounter::isActive));
 
-        CustomerOrder order = new CustomerOrder(channel, caller.role() == Role.STUDENT ? caller.userId() : null);
+        CustomerOrder order = new CustomerOrder(channel, caller.role() == Role.STUDENT ? caller.userId() : null, pickupTime);
         quantities.forEach((itemId, qty) -> {
             MenuItem item = found.get(itemId);
             if (item == null) {
@@ -91,6 +107,9 @@ public class OrderService {
             order.addItem(itemId, qty, item.getPrice());
         });
 
+        if (pickupTime != null) {
+            slots.book(counterIdsOf(order, found), pickupTime);
+        }
         orders.save(order);
         logEvent(order.getId(), "CREATED", caller.userId());
         return toResponse(order, found);
@@ -131,16 +150,19 @@ public class OrderService {
 
     /** Splits a paid order into one QUEUED ticket per food counter; same transaction as the payment. */
     private void dispatch(CustomerOrder order, long actorId) {
-        Map<Long, MenuItem> menu = byId(menuItems.findAllById(
-                order.getItems().stream().map(OrderItem::getMenuItemId).toList()));
-        order.getItems().stream()
-                .map(i -> menu.get(i.getMenuItemId()).getCounterId())
-                .distinct()
-                .sorted()
-                .forEach(counterId -> {
-                    CounterTicket ticket = tickets.save(new CounterTicket(order.getId(), counterId));
-                    events.log(order.getId(), ticket.getId(), "DISPATCHED", actorId);
-                });
+        for (long counterId : counterIdsOf(order, menuOf(order))) {
+            Long slotId = order.getPickupTime() == null ? null : slots.slotIdAt(counterId, order.getPickupTime());
+            CounterTicket ticket = tickets.save(new CounterTicket(order.getId(), counterId, slotId));
+            events.log(order.getId(), ticket.getId(), "DISPATCHED", actorId);
+        }
+    }
+
+    private static List<Long> counterIdsOf(CustomerOrder order, Map<Long, MenuItem> menu) {
+        return order.getItems().stream().map(i -> menu.get(i.getMenuItemId()).getCounterId()).distinct().sorted().toList();
+    }
+
+    private Map<Long, MenuItem> menuOf(CustomerOrder order) {
+        return byId(menuItems.findAllById(order.getItems().stream().map(OrderItem::getMenuItemId).toList()));
     }
 
     /** Only unpaid orders can be cancelled; students may cancel only their own. */
@@ -155,6 +177,9 @@ public class OrderService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only unpaid orders can be cancelled");
         }
         order.cancel();
+        if (order.getPickupTime() != null) {
+            slots.release(counterIdsOf(order, menuOf(order)), order.getPickupTime());
+        }
         logEvent(order.getId(), "CANCELLED", caller.userId());
         return toResponse(order);
     }
@@ -198,7 +223,8 @@ public class OrderService {
         List<OrderResponse.Ticket> orderTickets = tickets.findByOrderIdOrderByCounterId(order.getId()).stream()
                 .map(t -> new OrderResponse.Ticket(t.getId(), t.getCounterId(), t.getStatus())).toList();
         return new OrderResponse(order.getId(), order.getChannel(), order.getStatus(), order.getTotalAmount(),
-                order.getToken(), order.getStudentId(), order.getCreatedAt(), order.getPaidAt(), lines, orderTickets);
+                order.getToken(), order.getStudentId(), order.getPickupTime(), order.getCreatedAt(), order.getPaidAt(),
+                lines, orderTickets);
     }
 
     private static Map<Long, MenuItem> byId(List<MenuItem> items) {

@@ -46,15 +46,24 @@ public class CustomerOrder {
     @Column(name = "paid_at")
     private OffsetDateTime paidAt;
 
+    /** Chosen pickup slot start for online orders; null means "as soon as ready". */
+    @Column(name = "pickup_time")
+    private OffsetDateTime pickupTime;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
 
     protected CustomerOrder() {
     }
 
-    public CustomerOrder(OrderChannel channel, Long studentId) {
+    public CustomerOrder(OrderChannel channel, Long studentId, OffsetDateTime pickupTime) {
         this.channel = channel;
         this.studentId = studentId;
+        this.pickupTime = pickupTime;
+    }
+
+    public OffsetDateTime getPickupTime() {
+        return pickupTime;
     }
 
     public void addItem(Long menuItemId, int quantity, BigDecimal unitPrice) {

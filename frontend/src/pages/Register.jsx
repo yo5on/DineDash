@@ -1,0 +1,38 @@
+import { useState } from 'react';
+import AuthLayout from './AuthLayout.jsx';
+import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../api.js';
+
+// Self-registration creates STUDENT accounts only; staff accounts come from an admin.
+export default function Register() {
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ fullName: '', email: '', password: '' });
+  const [error, setError] = useState('');
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  async function submit(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api('/auth/register', { method: 'POST', body: form });
+      navigate('/login');
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <AuthLayout>
+    <form onSubmit={submit}>
+      <h1>Create your account</h1>
+      <p className="lede">For students. Staff accounts are set up by an admin.</p>
+      <label>Full name <input value={form.fullName} onChange={set('fullName')} required maxLength={120} /></label>
+      <label>Email <input type="email" value={form.email} onChange={set('email')} required maxLength={160} /></label>
+      <label>Password <input type="password" value={form.password} onChange={set('password')} required minLength={8} maxLength={72} /></label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button type="submit">Create account</button>
+      <p className="alt">Have an account? <Link to="/login">Log in</Link></p>
+    </form>
+    </AuthLayout>
+  );
+}
