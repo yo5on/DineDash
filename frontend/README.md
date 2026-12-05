@@ -1,13 +1,66 @@
 # DineDash frontend
 
-React + Vite app for the student, billing, counter and admin screens.
+React 19 + Vite app with one screen per role: student ordering, billing POS, food counter and admin.
+
+## Run
+
+Needs Node.js 20+ and the backend running (see `../backend/README.md`).
 
 ```powershell
 npm install
-npm run dev
+npm run dev        # http://localhost:5173
+npm test           # unit and screen tests (Vitest)
+npm run build      # production build in dist/
 ```
 
-The dev server runs on http://localhost:5173 and proxies `/api` to the backend at `http://localhost:8080`.
-Set `API_URL` to point it somewhere else.
+The dev server proxies `/api` to the backend at `http://localhost:8080`. Set `API_URL` to point it somewhere else.
+The camera QR scanner only works on `localhost` or HTTPS.
 
-After login, each role lands on its own screen (`/student`, `/billing`, `/counter`, `/admin`); admins can open all of them.
+## Screens
+
+After login each role lands on its own screen. Admins can open all of them. Logged-out users are sent to `/login`.
+
+| Path | Role | What it does |
+|------|------|--------------|
+| `/login`, `/register` | anyone | Log in with email or username; students register themselves |
+| `/student` | STUDENT | Menu grouped by counter, cart, optional pickup slot, live order status, pickup token and QR code, cancel unpaid orders, past orders |
+| `/billing` | BILLING_STAFF | Pay waiting online orders (Cash / UPI / Card), bill walk-in orders, show the token and QR code to hand over |
+| `/counter` | COUNTER_STAFF | Queued → Preparing → Ready ticket board for the staff member's counter; hand over food by typing the token or scanning the QR code |
+| `/admin` | ADMIN | Live analytics (orders, revenue, peak hours, food popularity, counter load), menu and counter management, pickup slot generation, staff accounts |
+
+Pickup times on the student screen are only offered when every counter in the cart has a free place at that time,
+because the backend reserves a place at each counter.
+
+## Live updates
+
+Screens refresh from the backend on a timer: student orders every 5 s, billing every 5 s, counter tickets every 4 s
+and admin analytics every 10 s. This will be replaced by WebSocket push once the backend sends order events.
+
+## Code layout
+
+```
+src/
+  main.jsx              entry point: router + auth provider
+  App.jsx               top bar, routes and role guards
+  api.js                fetch wrapper: JSON, bearer token, server error messages
+  auth.jsx              login state, restores the session from the stored token
+  components/
+    ui.jsx              MenuCart, StatusBadge, TokenQR, usePolling, money/time formatting
+    QrScanner.jsx       camera scanner, loaded only when opened
+  pages/                Login, Register, Student, Billing, Counter, Admin
+  test/                 test setup, fake backend (mockApi) and render helper
+  styles.css            theme colours and all screen styles
+```
+
+## Tests
+
+`npm test` runs Vitest with jsdom and Testing Library. The backend is replaced by `src/test/mockApi.js`, which
+answers requests by `"METHOD /path"` and records what each screen sent.
+
+| File | Covers |
+|------|--------|
+| `components/ui.test.jsx` | price formatting, status badges, token QR, cart add/remove/checkout and keeping the cart on failure |
+| `App.test.jsx` | login, bad login, logout, expired session, each role's landing screen, students kept out of staff screens |
+| `pages/screens.test.jsx` | student ordering with pickup slots, rejected orders, tokens, cancelling; billing payment and walk-ins; counter ticket moves and pickup |
+
+The tests check the screens against a fake backend. Run the app against the real backend to test them together.

@@ -30,6 +30,13 @@ function RequireRole({ role, children }) {
   return children;
 }
 
+// Logged-out pages and the catch-all wait for the stored session, then send logged-in users home.
+function Public({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <p>Loading…</p>;
+  return user ? <Navigate to={HOME[user.role]} replace /> : children;
+}
+
 export default function App() {
   const { user, logout } = useAuth();
 
@@ -53,12 +60,12 @@ export default function App() {
       {/* Logged-out pages (login/register) render their own full-screen layout. */}
       <main className={user ? undefined : 'bare'}>
         <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Public><Login /></Public>} />
+          <Route path="/register" element={<Public><Register /></Public>} />
           {SCREENS.map((s) => (
             <Route key={s.path} path={s.path} element={<RequireRole role={s.role}>{s.element}</RequireRole>} />
           ))}
-          <Route path="*" element={<Navigate to={user ? HOME[user.role] : '/login'} replace />} />
+          <Route path="*" element={<Public><Navigate to="/login" replace /></Public>} />
         </Routes>
       </main>
     </>

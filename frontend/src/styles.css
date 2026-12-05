@@ -149,3 +149,6 @@ select { font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--line); 
   .split, .board { grid-template-columns: 1fr; }
   .cart { position: static; }
 }
+.token-qr { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.5rem 0; }
+.token-qr svg { background: #fff; border-radius: 6px; }
+.scanner-view { width: 100%; max-width: 22rem; margin: 0.5rem auto; border-radius: var(--radius); overflow: hidden; }

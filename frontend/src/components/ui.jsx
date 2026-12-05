@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 
 export const money = (n) => `₹${Number(n ?? 0).toFixed(2)}`;
 export const time = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—');
@@ -42,6 +43,8 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
     try {
       await onCheckout(lines.map((m) => ({ menuItemId: m.id, quantity: cart[m.id] })));
       setCart({});
+    } catch {
+      // The screen shows the error; keep the cart so the order can be retried.
     } finally {
       setBusy(false);
     }
@@ -77,6 +80,16 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
         {extra}
         <button onClick={checkout} disabled={!lines.length || busy}>{busy ? 'Placing…' : checkoutLabel}</button>
       </aside>
+    </div>
+  );
+}
+
+/** Pickup token as large text plus a QR code that counter staff can scan. */
+export function TokenQR({ token }) {
+  return (
+    <div className="token-qr">
+      <QRCodeSVG value={token} size={132} marginSize={1} />
+      <div className="token">{token}</div>
     </div>
   );
 }
