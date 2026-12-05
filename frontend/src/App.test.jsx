@@ -29,7 +29,7 @@ describe('login and role routing', () => {
     await u.type(screen.getByLabelText(/^password/i, { selector: 'input' }), 'secret123');
     await u.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByRole('heading', { name: 'Order ahead' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Hey,/ })).toBeInTheDocument();
     expect(getToken()).toBe('jwt-123');
     expect(sent(spy, 'POST', '/auth/login')).toEqual([{ email: 'student@college.edu', password: 'secret123' }]);
   });
@@ -45,7 +45,7 @@ describe('login and role routing', () => {
   });
 
   it.each([
-    ['STUDENT', '/student', 'Order ahead'],
+    ['STUDENT', '/student', /^Hey,/],
     ['BILLING_STAFF', '/billing', 'Billing counter'],
     ['COUNTER_STAFF', '/counter', 'Counter dashboard'],
     ['ADMIN', '/admin', 'Admin'],
@@ -58,7 +58,7 @@ describe('login and role routing', () => {
   it('keeps a student out of staff screens', async () => {
     mockApi({ ...EMPTY, 'GET /auth/me': user('STUDENT') });
     renderApp(<App />, { route: '/billing', loggedIn: true });
-    expect(await screen.findByRole('heading', { name: 'Order ahead' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Hey,/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Billing' })).not.toBeInTheDocument();
   });
 
@@ -96,7 +96,7 @@ describe('expired session', () => {
       'GET /menu': [], 'GET /orders/mine': () => { if (expired) throw { status: 401, detail: 'expired' }; return []; },
     });
     renderApp(<App />, { route: '/student', loggedIn: true });
-    await screen.findByRole('heading', { name: 'Order ahead' });
+    await screen.findByRole('heading', { level: 1, name: /^Hey,/ });
     expired = true;
     expect(await screen.findByRole('heading', { name: 'Welcome back' }, { timeout: 7000 })).toBeInTheDocument();
     expect(getToken()).toBeNull();

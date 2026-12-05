@@ -23,12 +23,18 @@ export function usePolling(fn, deps = [], intervalMs = 0) {
   return { data, error, reload: load, setError };
 }
 
+// Tile colours for each counter's dishes (no food photos in the menu data).
+const ART = ['#c6f135', '#f5a524', '#ff8a65', '#7cc4ff', '#35c98a', '#c39bff'];
+const initials = (name) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
 /** Item picker + cart used by both the student menu and the billing POS. */
 export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
   const [cart, setCart] = useState({});
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState('All');
   const byCounter = {};
   for (const m of menu ?? []) (byCounter[m.counterName] ??= []).push(m);
+  const counters = Object.keys(byCounter);
   const lines = (menu ?? []).filter((m) => cart[m.id]);
   const total = lines.reduce((s, m) => s + Number(m.price) * cart[m.id], 0);
   const change = (id, d) => setCart((c) => {
@@ -53,26 +59,38 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra }) {
   return (
     <div className="split">
       <section>
-        {Object.entries(byCounter).map(([counter, items]) => (
-          <div key={counter} className="card">
-            <h3>{counter}</h3>
-            {items.map((m) => (
-              <div key={m.id} className="row">
-                <span>{m.name}</span>
-                <span className="muted">{money(m.price)}</span>
-                <span className="qty">
-                  <button className="ghost" onClick={() => change(m.id, -1)} disabled={!cart[m.id]}>−</button>
-                  <b>{cart[m.id] ?? 0}</b>
-                  <button className="ghost" onClick={() => change(m.id, 1)}>+</button>
-                </span>
-              </div>
+        {counters.length > 1 && (
+          <div className="counter-tabs" role="group" aria-label="Filter by counter">
+            {['All', ...counters].map((c) => (
+              <button key={c} type="button" className={c === show ? 'on' : undefined} aria-pressed={c === show} onClick={() => setShow(c)}>{c}</button>
             ))}
+          </div>
+        )}
+        {Object.entries(byCounter).filter(([c]) => show === 'All' || c === show).map(([counter, items]) => (
+          <div key={counter} className="menu-group">
+            <div className="section-head"><h3>{counter}</h3><span>{items.length} item{items.length === 1 ? '' : 's'}</span></div>
+            <div className="menu-grid">
+              {items.map((m) => (
+                <article key={m.id} className="dish">
+                  <div className="dish-art" style={{ '--art': ART[counters.indexOf(counter) % ART.length] }} aria-hidden="true">{initials(m.name)}</div>
+                  <h3>{m.name}</h3>
+                  <div className="row">
+                    <span className="price">{money(m.price).replace('.00', '')}</span>
+                    <span className="qty">
+                      <button className="ghost" onClick={() => change(m.id, -1)} disabled={!cart[m.id]}>−</button>
+                      <b>{cart[m.id] ?? 0}</b>
+                      <button onClick={() => change(m.id, 1)}>+</button>
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         ))}
         {menu && !menu.length && <p className="muted">No items on the menu right now.</p>}
       </section>
       <aside className={`card cart${lines.length ? " has-items" : ""}`}>
-        <h3>Cart</h3>
+        <h3>Your cart</h3>
         {lines.length ? lines.map((m) => (
           <div key={m.id} className="row"><span>{cart[m.id]} × {m.name}</span><span>{money(Number(m.price) * cart[m.id])}</span></div>
         )) : <p className="muted">Nothing added yet.</p>}

@@ -1,7 +1,28 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
 import { askNotificationPermission, useReadyAlert } from '../components/readyAlert.js';
 import { MenuCart, StatusBadge, TokenQR, money, time, usePolling } from '../components/ui.jsx';
+
+
+const STEPS = [['PENDING_PAYMENT', 'Placed', 'Pay at the billing counter'], ['PAID', 'Paid', 'Sent to the counters'],
+  ['PREPARING', 'Preparing', 'Your food is being made'], ['READY', 'Ready', 'Show your token to collect'], ['COLLECTED', 'Collected', 'Enjoy your meal']];
+const stepIndex = (status) => STEPS.findIndex(([s]) => s === status);
+
+function Progress({ status }) {
+  const at = stepIndex(status);
+  return (
+    <ol className="steps" aria-label="Order progress">
+      {STEPS.map(([s, title, hint], i) => (
+        <li key={s} className={i < at ? 'done' : i === at ? 'now' : undefined}>
+          <span>{title}{i === at && <><br /><span className="muted">{hint}</span></>}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
 /** Pickup times offered at every counter (an order reserves a place at each counter it uses). */
 function useSlotTimes(menu) {
@@ -19,6 +40,7 @@ function useSlotTimes(menu) {
 }
 
 export default function Student() {
+  const { user } = useAuth();
   const menu = usePolling(() => api('/menu'));
   const orders = usePolling(() => api('/orders/mine'), [], 5000);
   const times = useSlotTimes(menu.data);
@@ -49,10 +71,39 @@ export default function Student() {
 
   return (
     <>
-      <h1>Order ahead</h1>
+      <div className="greeting">
+        <div><small>{greet()}</small><h1>Hey, {(user?.fullName ?? 'there').split(' ')[0]}!</h1></div>
+      </div>
+
+      {(() => {
+        const focus = active.find((o) => o.status === 'READY') ?? active[0];
+        if (!focus) {
+          const items = menu.data?.length ?? 0;
+          return (
+            <div className="hero-card">
+              <div className="row"><h3>Canteen status</h3><span className="pill">{items ? 'OPEN' : 'CLOSED'}</span></div>
+              <span className="big">{items} dishes</span>
+              <p>Order ahead, pick a pickup time, and skip the queue.</p>
+            </div>
+          );
+        }
+        const ready = focus.tickets.filter((t) => ['READY', 'COLLECTED'].includes(t.status)).length;
+        const share = focus.tickets.length ? ready / focus.tickets.length : 0;
+        return (
+          <div className="hero-card">
+            <div className="row"><h3>Your pickup pass</h3><span className="pill">{focus.status.replace('_', ' ')}</span></div>
+            <span className="big">{focus.token ?? money(focus.totalAmount)}</span>
+            <div className="meter"><i style={{ width: `${Math.max(share * 100, focus.token ? 8 : 0)}%` }} /></div>
+            <p>{focus.token
+              ? `${ready} of ${focus.tickets.length} counter${focus.tickets.length === 1 ? '' : 's'} ready${focus.pickupTime ? ` · pickup ${time(focus.pickupTime)}` : ''}`
+              : 'Pay at the billing counter to get your token'}</p>
+          </div>
+        );
+      })()}
       {(menu.error || orders.error) && <p className="error">{menu.error || orders.error}</p>}
       {msg && <p className="notice">{msg}</p>}
 
+      {active.length > 0 && <div className="section-head"><h2>Your orders</h2><span>{active.length} active</span></div>}
       {active.length > 0 && (
         <section className="tokens">
           {active.map((o) => (
@@ -61,6 +112,7 @@ export default function Student() {
               {o.token ? <TokenQR token={o.token} /> : <p className="muted">Pay {money(o.totalAmount)} at billing to get your token.</p>}
               {o.status === 'READY' && <p><b>Your food is ready — show this token at each counter.</b></p>}
               {o.pickupTime && <p className="muted">Pickup at {time(o.pickupTime)}</p>}
+              <Progress status={o.status} />
               <ul className="muted">{o.items.map((l) => <li key={l.menuItemId}>{l.quantity} × {l.name}</li>)}</ul>
               {o.tickets.length > 0 && (
                 <div className="ticket-status">
@@ -75,6 +127,7 @@ export default function Student() {
         </section>
       )}
 
+      <div className="section-head"><h2>Today's menu</h2></div>
       <MenuCart
         menu={menu.data}
         onCheckout={place}
