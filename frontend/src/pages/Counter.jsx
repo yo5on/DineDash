@@ -56,7 +56,7 @@ export default function Counter() {
 
       {counterId && (
         <>
-          <form className="card row" onSubmit={pickup}>
+          <form className="card row pickup-form" onSubmit={pickup}>
             <label>Pickup token <input value={token} onChange={(e) => setToken(e.target.value.toUpperCase())} maxLength={12} placeholder="e.g. 7KQ2XM" required /></label>
             <button type="submit">Hand over</button>
             <button type="button" className="ghost" onClick={() => setScanning((v) => !v)}>{scanning ? 'Stop scanning' : 'Scan QR'}</button>
@@ -64,6 +64,7 @@ export default function Counter() {
           {scanning && <QrScanner onScan={handOver} onClose={() => setScanning(false)} />}
           {msg && <p className={msg.error ? 'error' : 'notice'}>{msg.text}</p>}
 
+          {!tickets.data && !tickets.error && <p className="muted">Loading tickets…</p>}
           <div className="board">
             {COLUMNS.map((col) => (
               <section key={col} className="column">

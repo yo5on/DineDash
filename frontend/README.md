@@ -13,6 +13,16 @@ npm test           # unit and screen tests (Vitest)
 npm run build      # production build in dist/
 ```
 
+For a demo with data, start the backend, then load the dev admins and demo data from the repo root:
+
+```powershell
+psql "postgresql://dinedash:dinedash@localhost:5432/dinedash" -f database/seed/dev_users.sql
+python database/seed/demo_data.py
+```
+
+This creates 3 counters, 10 menu items, today's pickup slots and logins for a student, billing and each counter
+(listed at the top of `database/seed/demo_data.py`).
+
 The dev server proxies `/api` to the backend at `http://localhost:8080`. Set `API_URL` to point it somewhere else.
 The camera QR scanner only works on `localhost` or HTTPS.
 
