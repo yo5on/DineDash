@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { askNotificationPermission, useReadyAlert } from '../components/readyAlert.js';
 import { MenuCart, StatusBadge, TokenQR, money, time, usePolling } from '../components/ui.jsx';
 
 /** Pickup times offered at every counter (an order reserves a place at each counter it uses). */
@@ -23,9 +24,11 @@ export default function Student() {
   const times = useSlotTimes(menu.data);
   const [pickupTime, setPickupTime] = useState('');
   const [msg, setMsg] = useState('');
+  useReadyAlert(orders.data);
 
   async function place(items) {
     setMsg('');
+    askNotificationPermission();
     try {
       const o = await api('/orders', { method: 'POST', body: { items, ...(pickupTime && { pickupTime }) } });
       setMsg(`Order #${o.id} placed — pay ${money(o.totalAmount)} at the billing counter to get your token.`);
@@ -40,6 +43,7 @@ export default function Student() {
     try { await api(`/orders/${id}/cancel`, { method: 'POST' }); orders.reload(); } catch (e) { setMsg(e.message); }
   }
 
+  const counterName = Object.fromEntries((menu.data ?? []).map((m) => [m.counterId, m.counterName]));
   const active = (orders.data ?? []).filter((o) => !['COLLECTED', 'CANCELLED'].includes(o.status));
   const past = (orders.data ?? []).filter((o) => ['COLLECTED', 'CANCELLED'].includes(o.status)).slice(0, 10);
 
@@ -58,7 +62,13 @@ export default function Student() {
               {o.status === 'READY' && <p><b>Your food is ready — show this token at each counter.</b></p>}
               {o.pickupTime && <p className="muted">Pickup at {time(o.pickupTime)}</p>}
               <ul className="muted">{o.items.map((l) => <li key={l.menuItemId}>{l.quantity} × {l.name}</li>)}</ul>
-              {o.tickets.length > 0 && <p className="muted">{o.tickets.map((t) => `Counter ${t.counterId}: ${t.status}`).join(' · ')}</p>}
+              {o.tickets.length > 0 && (
+                <div className="ticket-status">
+                  {o.tickets.map((t) => (
+                    <div key={t.id} className="row"><span>{counterName[t.counterId] ?? `Counter ${t.counterId}`}</span><StatusBadge status={t.status} /></div>
+                  ))}
+                </div>
+              )}
               {o.status === 'PENDING_PAYMENT' && <button className="ghost" onClick={() => cancel(o.id)}>Cancel</button>}
             </div>
           ))}
