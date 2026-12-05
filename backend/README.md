@@ -61,3 +61,16 @@ Order status: `PENDING_PAYMENT → PAID → PREPARING → READY → COLLECTED`, 
 The total is computed on the server from current menu prices, and each line keeps its `unitPrice`.
 Payment marks the order `PAID` and issues a 6-character pickup `token`. The order row is locked during payment, so it can only be paid once.
 Every create, pay and cancel is written to `order_event` for analytics.
+
+## Counter dispatch API
+
+Payment splits an order into one `QUEUED` ticket per food counter (`tickets` in every order response).
+
+| Method | Path | Who | Body |
+|--------|------|-----|------|
+| GET | `/api/counters/{counterId}/tickets` | COUNTER_STAFF of that counter, ADMIN | — (QUEUED, PREPARING and READY tickets, oldest first, with token and that counter's items) |
+| POST | `/api/tickets/{id}/status` | COUNTER_STAFF of that counter, ADMIN | `status`: `PREPARING` (from QUEUED) or `READY` (from PREPARING) |
+
+Ticket status: `QUEUED → PREPARING → READY → COLLECTED`.
+The order becomes `PREPARING` when any counter starts, and `READY` only when every counter's ticket is ready.
+Ticket updates lock the order row, so counters finishing at the same moment can't leave the order stuck in `PREPARING`.
