@@ -29,6 +29,7 @@ class ErrorPageTests {
     void invalidSignupReturns400Not401() throws Exception {
         HttpResponse<String> response = register("{\"fullName\":\"X\",\"email\":\"not-an-email\",\"password\":\"short\"}");
         assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("Password must be 8 to 72 characters");
     }
 
     @Test
