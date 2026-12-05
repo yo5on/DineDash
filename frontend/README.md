@@ -33,10 +33,13 @@ After login each role lands on its own screen. Admins can open all of them. Logg
 | Path | Role | What it does |
 |------|------|--------------|
 | `/login`, `/register` | anyone | Log in with email or username; students register themselves |
-| `/student` | STUDENT | Menu grouped by counter, cart, optional pickup slot, live order status, pickup token and QR code, cancel unpaid orders, past orders |
-| `/billing` | BILLING_STAFF | Pay waiting online orders (Cash / UPI / Card), bill walk-in orders, show the token and QR code to hand over |
-| `/counter` | COUNTER_STAFF | Queued → Preparing → Ready ticket board for the staff member's counter; hand over food by typing the token or scanning the QR code |
-| `/admin` | ADMIN | Live analytics (orders, revenue, peak hours, food popularity, counter load), menu and counter management, pickup slot generation, staff accounts |
+| `/student` | STUDENT | Menu grouped by counter, cart, optional pickup slot, live order status per counter, pickup token and QR code, a sound and browser notification when food is ready, cancel unpaid orders, past orders |
+| `/billing` | BILLING_STAFF | Search and pay waiting online orders (Cash / UPI / Card), bill walk-in orders, show the token and QR code to hand over |
+| `/counter` | COUNTER_STAFF | Queued → Preparing → Ready ticket board for the staff member's counter; hand over food by typing the token or scanning the QR code; beeps when a new ticket arrives |
+| `/admin` | ADMIN | Live analytics (orders, revenue, peak hours, food popularity, counter load), order history filtered by date, status or token with CSV export, menu and counter management, pickup slot generation, staff accounts |
+
+If the session expires (after 8 hours by default), the next request logs the user out and returns to the login page.
+Every screen is laid out for phone width; on phones the student's cart sticks to the bottom once it has items.
 
 Pickup times on the student screen are only offered when every counter in the cart has a free place at that time,
 because the backend reserves a place at each counter.
