@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { askNotificationPermission, useReadyAlert } from '../components/readyAlert.js';
 import { MenuCart, StatusBadge, TokenQR, money, time, usePolling } from '../components/ui.jsx';
 
 /** Pickup times offered at every counter (an order reserves a place at each counter it uses). */
@@ -23,9 +24,11 @@ export default function Student() {
   const times = useSlotTimes(menu.data);
   const [pickupTime, setPickupTime] = useState('');
   const [msg, setMsg] = useState('');
+  useReadyAlert(orders.data);
 
   async function place(items) {
     setMsg('');
+    askNotificationPermission();
     try {
       const o = await api('/orders', { method: 'POST', body: { items, ...(pickupTime && { pickupTime }) } });
       setMsg(`Order #${o.id} placed — pay ${money(o.totalAmount)} at the billing counter to get your token.`);
