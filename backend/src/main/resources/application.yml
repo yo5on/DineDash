@@ -5,6 +5,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/dinedash}
     username: ${DB_USERNAME:dinedash}
     password: ${DB_PASSWORD:dinedash}
+  mvc:
+    # return 400/409 as RFC 7807 JSON with a "detail" message the frontend shows
+    problemdetails:
+      enabled: true
   jpa:
     open-in-view: false
     hibernate:
