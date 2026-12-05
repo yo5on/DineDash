@@ -78,7 +78,9 @@ public class OrderController {
         return orders.cancel(caller(jwt), id);
     }
 
-    private static Caller caller(Jwt jwt) {
-        return new Caller(Long.parseLong(jwt.getSubject()), Role.valueOf(jwt.getClaimAsString("role")));
+    static Caller caller(Jwt jwt) {
+        Number counterId = jwt.getClaim("counterId");
+        return new Caller(Long.parseLong(jwt.getSubject()), Role.valueOf(jwt.getClaimAsString("role")),
+                counterId == null ? null : counterId.longValue());
     }
 }

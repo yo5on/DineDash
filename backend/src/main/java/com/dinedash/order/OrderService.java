@@ -13,7 +13,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,7 +20,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class OrderService {
 
-    public record Caller(long userId, Role role) {
+    /** The authenticated user; counterId is set only for counter staff. */
+    public record Caller(long userId, Role role, Long counterId) {
+        public Caller(long userId, Role role) {
+            this(userId, role, null);
+        }
     }
 
     public record Line(long menuItemId, int quantity) {
@@ -37,16 +40,18 @@ public class OrderService {
     private final PaymentRepository payments;
     private final MenuItemRepository menuItems;
     private final FoodCounterRepository counters;
-    private final JdbcTemplate jdbc;
+    private final CounterTicketRepository tickets;
+    private final OrderEventLog events;
     private final SecureRandom random = new SecureRandom();
 
     public OrderService(CustomerOrderRepository orders, PaymentRepository payments, MenuItemRepository menuItems,
-                        FoodCounterRepository counters, JdbcTemplate jdbc) {
+                        FoodCounterRepository counters, CounterTicketRepository tickets, OrderEventLog events) {
         this.orders = orders;
         this.payments = payments;
         this.menuItems = menuItems;
         this.counters = counters;
-        this.jdbc = jdbc;
+        this.tickets = tickets;
+        this.events = events;
     }
 
     /** Students place ONLINE orders for themselves; billing staff place WALK_IN orders at the POS. */
@@ -120,7 +125,22 @@ public class OrderService {
         // shortcut: a token collision (~1 in 10^9 per pair) fails the UNIQUE constraint and returns 409; staff retry. Add a retry loop if volumes grow.
         order.markPaid(newToken());
         logEvent(order.getId(), "PAID", caller.userId());
+        dispatch(order, caller.userId());
         return toResponse(order);
+    }
+
+    /** Splits a paid order into one QUEUED ticket per food counter; same transaction as the payment. */
+    private void dispatch(CustomerOrder order, long actorId) {
+        Map<Long, MenuItem> menu = byId(menuItems.findAllById(
+                order.getItems().stream().map(OrderItem::getMenuItemId).toList()));
+        order.getItems().stream()
+                .map(i -> menu.get(i.getMenuItemId()).getCounterId())
+                .distinct()
+                .sorted()
+                .forEach(counterId -> {
+                    CounterTicket ticket = tickets.save(new CounterTicket(order.getId(), counterId));
+                    events.log(order.getId(), ticket.getId(), "DISPATCHED", actorId);
+                });
     }
 
     /** Only unpaid orders can be cancelled; students may cancel only their own. */
@@ -162,7 +182,7 @@ public class OrderService {
     }
 
     private void logEvent(long orderId, String type, long actorId) {
-        jdbc.update("INSERT INTO order_event (order_id, event_type, actor_id) VALUES (?, ?, ?)", orderId, type, actorId);
+        events.log(orderId, null, type, actorId);
     }
 
     private OrderResponse toResponse(CustomerOrder order) {
@@ -170,13 +190,15 @@ public class OrderService {
                 order.getItems().stream().map(OrderItem::getMenuItemId).toList())));
     }
 
-    private static OrderResponse toResponse(CustomerOrder order, Map<Long, MenuItem> menu) {
+    private OrderResponse toResponse(CustomerOrder order, Map<Long, MenuItem> menu) {
         List<OrderResponse.Line> lines = order.getItems().stream().map(i -> {
             MenuItem m = menu.get(i.getMenuItemId());
             return new OrderResponse.Line(i.getMenuItemId(), m.getName(), m.getCounterId(), i.getQuantity(), i.getUnitPrice());
         }).toList();
+        List<OrderResponse.Ticket> orderTickets = tickets.findByOrderIdOrderByCounterId(order.getId()).stream()
+                .map(t -> new OrderResponse.Ticket(t.getId(), t.getCounterId(), t.getStatus())).toList();
         return new OrderResponse(order.getId(), order.getChannel(), order.getStatus(), order.getTotalAmount(),
-                order.getToken(), order.getStudentId(), order.getCreatedAt(), order.getPaidAt(), lines);
+                order.getToken(), order.getStudentId(), order.getCreatedAt(), order.getPaidAt(), lines, orderTickets);
     }
 
     private static Map<Long, MenuItem> byId(List<MenuItem> items) {

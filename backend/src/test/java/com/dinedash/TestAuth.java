@@ -44,6 +44,14 @@ public class TestAuth {
         return login(email, "staff1234");
     }
 
+    public String counterStaff(String admin, String email, long counterId) throws Exception {
+        mvc.perform(post("/api/admin/users").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Cook\",\"email\":\"" + email + "\",\"password\":\"staff1234\","
+                                + "\"role\":\"COUNTER_STAFF\",\"counterId\":" + counterId + "}"))
+                .andExpect(status().isCreated());
+        return login(email, "staff1234");
+    }
+
     public long createCounter(String admin, String name) throws Exception {
         return id(mvc.perform(post("/api/admin/counters").header("Authorization", admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"" + name + "\"}"))
