@@ -1,4 +1,69 @@
-// Placeholder screen; built out on feature/student-ui (billing/POS).
+import { useState } from 'react';
+import { api } from '../api.js';
+import { MenuCart, money, time, usePolling } from '../components/ui.jsx';
+
+const METHODS = ['CASH', 'UPI', 'CARD'];
+
 export default function Billing() {
-  return <h1>Billing counter</h1>;
+  const menu = usePolling(() => api('/menu'));
+  const pending = usePolling(() => api('/orders?status=PENDING_PAYMENT'), [], 5000);
+  const [method, setMethod] = useState('CASH');
+  const [paid, setPaid] = useState(null);
+  const [msg, setMsg] = useState('');
+
+  async function pay(id) {
+    setMsg('');
+    try {
+      setPaid(await api(`/orders/${id}/payment`, { method: 'POST', body: { method } }));
+      pending.reload();
+    } catch (e) { setMsg(e.message); }
+  }
+
+  async function walkIn(items) {
+    const o = await api('/orders', { method: 'POST', body: { items } }).catch((e) => { setMsg(e.message); throw e; });
+    await pay(o.id);
+  }
+
+  async function cancel(id) {
+    try { await api(`/orders/${id}/cancel`, { method: 'POST' }); pending.reload(); } catch (e) { setMsg(e.message); }
+  }
+
+  return (
+    <>
+      <h1>Billing counter</h1>
+      {(menu.error || pending.error || msg) && <p className="error">{msg || menu.error || pending.error}</p>}
+
+      <div className="row methods">
+        <span>Payment method:</span>
+        {METHODS.map((m) => (
+          <button key={m} className={m === method ? undefined : 'ghost'} onClick={() => setMethod(m)}>{m}</button>
+        ))}
+      </div>
+
+      {paid && (
+        <div className="card token-card ready">
+          <div className="row"><b>Order #{paid.id} paid — {money(paid.totalAmount)}</b><button className="ghost" onClick={() => setPaid(null)}>Close</button></div>
+          <div className="token">{paid.token}</div>
+          <p className="muted">Sent to {paid.tickets.length} counter{paid.tickets.length === 1 ? '' : 's'}. Give this token to the student.</p>
+        </div>
+      )}
+
+      <section className="card">
+        <h3>Online orders waiting for payment</h3>
+        {pending.data?.length ? pending.data.map((o) => (
+          <div key={o.id} className="row">
+            <span>#{o.id} · {o.items.map((l) => `${l.quantity}× ${l.name}`).join(', ')}{o.pickupTime && ` · pickup ${time(o.pickupTime)}`}</span>
+            <b>{money(o.totalAmount)}</b>
+            <span className="qty">
+              <button onClick={() => pay(o.id)}>Mark paid</button>
+              <button className="ghost" onClick={() => cancel(o.id)}>Cancel</button>
+            </span>
+          </div>
+        )) : <p className="muted">No unpaid orders.</p>}
+      </section>
+
+      <h2>Walk-in order</h2>
+      <MenuCart menu={menu.data} onCheckout={walkIn} checkoutLabel={`Bill & take ${method}`} />
+    </>
+  );
 }
