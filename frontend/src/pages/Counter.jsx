@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import QrScanner from '../components/QrScanner.jsx';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { StatusBadge, time, usePolling } from '../components/ui.jsx';
@@ -20,14 +21,22 @@ export default function Counter() {
     catch (e) { setMsg({ error: true, text: e.message }); }
   }
 
-  async function pickup(e) {
-    e.preventDefault();
+  const [scanning, setScanning] = useState(false);
+
+  const handOver = useCallback(async (value) => {
+    setScanning(false);
     try {
-      const t = await api(`/counters/${counterId}/pickup`, { method: 'POST', body: { token: token.trim() } });
+      const t = await api(`/counters/${counterId}/pickup`, { method: 'POST', body: { token: value } });
       setMsg({ text: `Handed over ${t.token}: ${t.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}` });
       setToken('');
       tickets.reload();
     } catch (err) { setMsg({ error: true, text: err.message }); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [counterId]);
+
+  function pickup(e) {
+    e.preventDefault();
+    handOver(token.trim());
   }
 
   const name = counters.data?.find((c) => String(c.id) === String(counterId))?.name;
@@ -50,7 +59,9 @@ export default function Counter() {
           <form className="card row" onSubmit={pickup}>
             <label>Pickup token <input value={token} onChange={(e) => setToken(e.target.value.toUpperCase())} maxLength={12} placeholder="e.g. 7KQ2XM" required /></label>
             <button type="submit">Hand over</button>
+            <button type="button" className="ghost" onClick={() => setScanning((v) => !v)}>{scanning ? 'Stop scanning' : 'Scan QR'}</button>
           </form>
+          {scanning && <QrScanner onScan={handOver} onClose={() => setScanning(false)} />}
           {msg && <p className={msg.error ? 'error' : 'notice'}>{msg.text}</p>}
 
           <div className="board">
