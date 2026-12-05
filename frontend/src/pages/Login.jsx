@@ -26,6 +26,7 @@ export default function Login() {
   return (
     <AuthLayout>
     <form onSubmit={submit}>
+      <div className="orb" aria-hidden="true">D</div>
       <h1>Welcome back</h1>
       <p className="lede">Log in to order ahead and skip the queue.</p>
       <label>Email or username <input type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>

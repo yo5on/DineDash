@@ -11,11 +11,22 @@ import { Logo } from './pages/AuthLayout.jsx';
 // Which screen each backend Role lands on. Admins may open every screen.
 export const HOME = { STUDENT: '/student', BILLING_STAFF: '/billing', COUNTER_STAFF: '/counter', ADMIN: '/admin' };
 
+// Outline icons for the navigation (bottom bar on phones).
+const icon = (d) => (
+  <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+);
+const ICONS = {
+  student: icon(<><path d="M4 11h16" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M9 4c0 2 2 2 2 4M13 4c0 2 2 2 2 4" /></>),
+  billing: icon(<><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M7 15h3" /></>),
+  counter: icon(<><path d="M5 21V11a7 7 0 0 1 14 0v10" /><path d="M3 21h18M12 4V2" /></>),
+  admin: icon(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
+};
+
 const SCREENS = [
-  { path: '/student', label: 'Menu & orders', role: 'STUDENT', element: <Student /> },
-  { path: '/billing', label: 'Billing', role: 'BILLING_STAFF', element: <Billing /> },
-  { path: '/counter', label: 'Counter', role: 'COUNTER_STAFF', element: <Counter /> },
-  { path: '/admin', label: 'Admin', role: 'ADMIN', element: <Admin /> },
+  { path: '/student', label: 'Menu & orders', role: 'STUDENT', icon: ICONS.student, element: <Student /> },
+  { path: '/billing', label: 'Billing', role: 'BILLING_STAFF', icon: ICONS.billing, element: <Billing /> },
+  { path: '/counter', label: 'Counter', role: 'COUNTER_STAFF', icon: ICONS.counter, element: <Counter /> },
+  { path: '/admin', label: 'Admin', role: 'ADMIN', icon: ICONS.admin, element: <Admin /> },
 ];
 
 const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
@@ -47,7 +58,7 @@ export default function App() {
           <Logo />
           <nav>
             {SCREENS.filter((s) => canOpen(user, s.role)).map((s) => (
-              <NavLink key={s.path} to={s.path}>{s.label}</NavLink>
+              <NavLink key={s.path} to={s.path}>{s.icon}<span>{s.label}</span></NavLink>
             ))}
             <div className="session">
               <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>

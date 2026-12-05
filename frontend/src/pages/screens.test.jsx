@@ -66,7 +66,7 @@ describe('Student screen', () => {
       'GET /orders/mine': [order({ id: 3, status: 'READY', token: 'QX7P2M', tickets: [{ id: 1, counterId: 1, status: 'READY' }] })],
     });
     renderApp(<Student />, { loggedIn: true });
-    expect(await screen.findByText('QX7P2M')).toBeInTheDocument();
+    expect((await screen.findAllByText('QX7P2M')).length).toBeGreaterThan(0);
     expect(screen.getByText(/your food is ready/i)).toBeInTheDocument();
   });
 
@@ -135,8 +135,8 @@ describe('Counter screen', () => {
     expect(await screen.findByRole('heading', { name: 'South Indian counter' })).toBeInTheDocument();
     await screen.findByText('TOK001');
 
-    await u.click(screen.getByRole('button', { name: 'Start preparing' }));
-    await u.click(screen.getByRole('button', { name: 'Mark ready' }));
+    await u.click(screen.getByRole('button', { name: /Start preparing/ }));
+    await u.click(screen.getByRole('button', { name: /Mark ready/ }));
     expect(sent(spy, 'POST', '/tickets/1/status')).toEqual([{ status: 'PREPARING' }]);
     expect(sent(spy, 'POST', '/tickets/2/status')).toEqual([{ status: 'READY' }]);
   });
@@ -176,7 +176,7 @@ describe('Student order card', () => {
       'GET /orders/mine': [order({ status: 'PREPARING', token: 'AMX98N', tickets: [{ id: 1, counterId: 1, status: 'PREPARING' }, { id: 2, counterId: 2, status: 'QUEUED' }] })],
     });
     const { container } = renderApp(<Student />, { loggedIn: true });
-    await screen.findByText('AMX98N');
+    await screen.findAllByText('AMX98N');
     await waitFor(() => expect(container.querySelector('.ticket-status')).toHaveTextContent('South Indian'));
     const card = within(container.querySelector('.ticket-status'));
     expect(card.getByText('Meals')).toBeInTheDocument();
@@ -205,5 +205,26 @@ describe('Billing search', () => {
     await u.clear(screen.getByLabelText('Search waiting orders'));
     await u.type(screen.getByLabelText('Search waiting orders'), '#99');
     expect(screen.getByText('No waiting order matches.')).toBeInTheDocument();
+  });
+});
+
+describe('Student status card', () => {
+  const base = { 'GET /auth/me': { id: 1, fullName: 'Asha Rao', role: 'STUDENT' }, 'GET /counters/1/slots': [], 'GET /counters/2/slots': [] };
+
+  it('greets the student and shows the canteen as open when there are no active orders', async () => {
+    mockApi({ ...base, 'GET /menu': MENU, 'GET /orders/mine': [] });
+    renderApp(<Student />, { loggedIn: true });
+    expect(await screen.findByText('2 dishes')).toBeInTheDocument();
+    expect(screen.getByText('OPEN')).toBeInTheDocument();
+  });
+
+  it('shows the pickup pass with counter progress for an active order', async () => {
+    mockApi({
+      ...base, 'GET /menu': MENU,
+      'GET /orders/mine': [order({ status: 'PREPARING', token: 'PASS42', tickets: [{ id: 1, counterId: 1, status: 'READY' }, { id: 2, counterId: 2, status: 'PREPARING' }] })],
+    });
+    renderApp(<Student />, { loggedIn: true });
+    expect(await screen.findByText('1 of 2 counters ready')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Order progress' })).toHaveTextContent(/Your food is being made/);
   });
 });
