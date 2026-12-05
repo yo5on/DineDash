@@ -47,7 +47,8 @@ class OrderApiTests {
         soldOut = auth.createItem(admin, counterB, "Cold Coffee", "40.00");
         mvc.perform(put("/api/admin/menu-items/" + soldOut).header("Authorization", admin)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"counterId\":" + counterB + ",\"name\":\"Cold Coffee\",\"price\":40.00,\"available\":false}"));
+                .content("{\"counterId\":" + counterB + ",\"name\":\"Cold Coffee\",\"price\":40.00,\"available\":false}"))
+                .andExpect(status().isOk());
     }
 
     ResultActions order(String token, String items) throws Exception {
@@ -144,7 +145,8 @@ class OrderApiTests {
         long orderId = TestAuth.id(order(student, item(dosa, 2)).andReturn().getResponse().getContentAsString());
         mvc.perform(put("/api/admin/menu-items/" + dosa).header("Authorization", admin)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"counterId\":" + counterA + ",\"name\":\"Masala Dosa\",\"price\":60.00}"));
+                .content("{\"counterId\":" + counterA + ",\"name\":\"Masala Dosa\",\"price\":60.00}"))
+                .andExpect(status().isOk());
         mvc.perform(get("/api/orders/" + orderId).header("Authorization", student))
                 .andExpect(jsonPath("$.totalAmount").value(90.00))
                 .andExpect(jsonPath("$.items[0].unitPrice").value(45.00));
