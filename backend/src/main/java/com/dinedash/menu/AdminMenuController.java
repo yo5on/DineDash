@@ -7,6 +7,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
@@ -34,13 +35,15 @@ public class AdminMenuController {
             @NotNull Long counterId,
             @NotBlank @Size(max = 120) String name,
             @NotNull @DecimalMin("0.00") @DecimalMax("999999.99") @Digits(integer = 6, fraction = 2) BigDecimal price,
-            Boolean available) {
+            Boolean available,
+            // Rendered as an <img src>, so only plain http(s) links are accepted. Null keeps the current photo, "" clears it.
+            @Size(max = 500) @Pattern(regexp = "^(https?://\\S+)?$", message = "must be an http(s) URL") String imageUrl) {
     }
 
     /** Admin view includes unavailable items, unlike GET /api/menu. */
-    public record AdminMenuItemResponse(Long id, Long counterId, String name, BigDecimal price, boolean available) {
+    public record AdminMenuItemResponse(Long id, Long counterId, String name, BigDecimal price, boolean available, String imageUrl) {
         static AdminMenuItemResponse of(MenuItem m) {
-            return new AdminMenuItemResponse(m.getId(), m.getCounterId(), m.getName(), m.getPrice(), m.isAvailable());
+            return new AdminMenuItemResponse(m.getId(), m.getCounterId(), m.getName(), m.getPrice(), m.isAvailable(), m.getImageUrl());
         }
     }
 
@@ -86,6 +89,9 @@ public class AdminMenuController {
         if (request.available() != null) {
             item.setAvailable(request.available());
         }
+        if (request.imageUrl() != null) {
+            item.setImageUrl(request.imageUrl());
+        }
         return AdminMenuItemResponse.of(items.save(item));
     }
 
@@ -101,6 +107,9 @@ public class AdminMenuController {
         item.setPrice(request.price());
         if (request.available() != null) {
             item.setAvailable(request.available());
+        }
+        if (request.imageUrl() != null) {
+            item.setImageUrl(request.imageUrl());
         }
         return AdminMenuItemResponse.of(item);
     }

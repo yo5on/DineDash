@@ -46,7 +46,7 @@ describe('MenuCart', () => {
     const checkout = screen.getByRole('button', { name: 'Place order' });
     expect(checkout).toBeDisabled();
 
-    const plus = screen.getAllByRole('button', { name: '+' });
+    const plus = screen.getAllByRole('button', { name: /^Add one/ });
     await user.click(plus[0]);
     await user.click(plus[0]);
     await user.click(plus[1]);
@@ -60,16 +60,31 @@ describe('MenuCart', () => {
   it('removes an item when its quantity drops to zero', async () => {
     const user = userEvent.setup();
     render(<MenuCart menu={MENU} onCheckout={vi.fn()} checkoutLabel="Place order" />);
-    await user.click(screen.getAllByRole('button', { name: '+' })[0]);
-    await user.click(screen.getAllByRole('button', { name: '−' })[0]);
+    await user.click(screen.getAllByRole('button', { name: /^Add one/ })[0]);
+    await user.click(screen.getAllByRole('button', { name: /^Remove one/ })[0]);
     expect(within(screen.getByRole('complementary')).getByText('Nothing added yet.')).toBeInTheDocument();
+  });
+
+  it('filters dishes by search text', async () => {
+    const user = userEvent.setup();
+    render(<MenuCart menu={MENU} onCheckout={vi.fn()} checkoutLabel="Place order" />);
+    await user.type(screen.getByRole('searchbox', { name: 'Search dishes' }), 'dosa');
+    expect(screen.getAllByRole('button', { name: /^Add one/ })).toHaveLength(1);
+    await user.type(screen.getByRole('searchbox'), 'zzz');
+    expect(screen.getByText(/No dishes match/)).toBeInTheDocument();
+  });
+
+  it('fills the cart from `fill` and passes the total to `extra`', () => {
+    render(<MenuCart menu={MENU} fill={{ 1: 2 }} onCheckout={vi.fn()} checkoutLabel="Place order" extra={(t) => <span>extra {t}</span>} />);
+    expect(screen.getByText('2 × Masala Dosa')).toBeInTheDocument();
+    expect(screen.getByText('extra 100')).toBeInTheDocument();
   });
 
   it('keeps the cart if checkout fails', async () => {
     const user = userEvent.setup();
     const onCheckout = vi.fn().mockRejectedValue(new Error('Slot full'));
     render(<MenuCart menu={MENU} onCheckout={onCheckout} checkoutLabel="Place order" />);
-    await user.click(screen.getAllByRole('button', { name: '+' })[0]);
+    await user.click(screen.getAllByRole('button', { name: /^Add one/ })[0]);
     await user.click(screen.getByRole('button', { name: 'Place order' }));
     expect(screen.getByText('1 × Masala Dosa')).toBeInTheDocument();
   });

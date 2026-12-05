@@ -292,7 +292,7 @@ table.orders tr.detail ul { margin: 0 0 0.25rem; padding-left: 1.1rem; }
 
 /* Tablets */
 @media (max-width: 760px) {
-  .split, .board { grid-template-columns: 1fr; }
+  .split { grid-template-columns: 1fr; }
   .cart { position: static; }
 }
 
@@ -339,3 +339,63 @@ table.orders tr.detail ul { margin: 0 0 0.25rem; padding-left: 1.1rem; }
 .pickup-form button { padding: 0.8rem 1.15rem; font-size: 0.95rem; }
 .actions { display: inline-flex; gap: 0.4rem; }
 .actions button { padding: 0.5rem 1rem; font-size: 0.88rem; }
+
+/* Menu search, photos, past orders */
+.menu-search { width: 100%; margin-bottom: 0.75rem; }
+.dish-art { overflow: hidden; }
+.dish-art img { width: 100%; height: 100%; object-fit: cover; }
+.past-order { flex-wrap: nowrap; }
+.past-order > span:first-child { flex: 1; min-width: 0; }
+.past-order button { padding: 0.45rem 0.9rem; font-size: 0.85rem; }
+
+/* Counter board: ticket age, swipeable columns and big touch targets on tablets */
+.age { margin-left: auto; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.age.warn { color: var(--amber); }
+.age.late { color: var(--danger); }
+@media (max-width: 1100px) {
+  .board { grid-template-columns: repeat(3, minmax(17rem, 1fr)); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.5rem; }
+  .column { scroll-snap-align: start; }
+  .ticket button { padding: 1rem; font-size: 1.05rem; }
+  .ticket .token.small { font-size: 1.35rem; }
+}
+
+/* Theme toggle */
+.theme-toggle { padding: 0.45rem 0.7rem; }
+
+/* Light theme: --lime becomes a deeper green so it still reads as text on white. */
+:root[data-theme='light'] {
+  --bg: #f3f6f8;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --slate: #e6ecf0;
+  --line: #d5dee5;
+  --lime: #4d7c0f;
+  --lime-dark: #3f6212;
+  --lime-soft: rgb(77 124 15 / 0.1);
+  --on-lime: #ffffff;
+  --white: #0f1720;
+  --text: #1f2b34;
+  --muted: #56666f;
+  --success: #15803d;
+  --amber: #b45309;
+  --danger: #c0262d;
+  color-scheme: light;
+}
+:root[data-theme='light'] input::placeholder { color: #8a99a3; }
+:root[data-theme='light'] button.ghost:hover { background: #d9e1e7; }
+:root[data-theme='light'] .error { color: var(--danger); }
+:root[data-theme='light'] .notice { border-color: rgb(77 124 15 / 0.3); }
+:root[data-theme='light'] .hero-card p,
+:root[data-theme='light'] .auth-hero p { color: rgb(255 255 255 / 0.85); }
+:root[data-theme='light'] .meter { background: rgb(255 255 255 / 0.25); }
+:root[data-theme='light'] .steps li { color: #8a99a3; }
+:root[data-theme='light'] .steps li::after { background: var(--line); }
+:root[data-theme='light'] .stats span { background: rgb(255 255 255 / 0.15); color: #fff; }
+@media (max-width: 600px) {
+  :root[data-theme='light'] .topbar nav { background: rgb(255 255 255 / 0.97); }
+}
+
+/* Respect the OS "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

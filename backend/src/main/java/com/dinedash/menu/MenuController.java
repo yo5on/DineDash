@@ -20,9 +20,9 @@ public class MenuController {
     }
 
     public record MenuItemResponse(Long id, String name, BigDecimal price, boolean available,
-                                   Long counterId, String counterName) {
+                                   Long counterId, String counterName, String imageUrl) {
         static MenuItemResponse of(MenuItem m, String counterName) {
-            return new MenuItemResponse(m.getId(), m.getName(), m.getPrice(), m.isAvailable(), m.getCounterId(), counterName);
+            return new MenuItemResponse(m.getId(), m.getName(), m.getPrice(), m.isAvailable(), m.getCounterId(), counterName, m.getImageUrl());
         }
     }
 
