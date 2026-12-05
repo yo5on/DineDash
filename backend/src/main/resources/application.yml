@@ -26,6 +26,9 @@ dinedash:
     # required, at least 32 bytes; never commit a real secret
     secret: ${JWT_SECRET}
     ttl: ${JWT_TTL:8h}
+  cors:
+    # comma-separated frontend origins allowed to call the API, e.g. https://yo5on.github.io
+    allowed-origins: ${CORS_ORIGINS:}
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
