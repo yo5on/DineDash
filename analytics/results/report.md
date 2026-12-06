@@ -1,4 +1,4 @@
-# DineDash — Order Analytics
+# DineDash: Order Analytics
 
 Data: `data` · 8,843 orders over 18 trading days.
 

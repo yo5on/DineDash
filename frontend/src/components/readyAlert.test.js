@@ -20,7 +20,7 @@ describe('useReadyAlert', () => {
     expect(document.title).toMatch(/Food ready/);
 
     rerender({ orders: [o(1, 'READY'), o(2, 'READY')] });
-    expect(shown).toEqual([{ title: 'Your food is ready', body: 'Order #2 — show token TOK2 at the counter.' }]);
+    expect(shown).toEqual([{ title: 'Your food is ready', body: 'Order #2: show token TOK2 at the counter.' }]);
 
     rerender({ orders: [o(1, 'COLLECTED'), o(2, 'COLLECTED')] });
     expect(shown).toHaveLength(1);

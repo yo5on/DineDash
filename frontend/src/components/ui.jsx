@@ -23,10 +23,6 @@ export function usePolling(fn, deps = [], intervalMs = 0) {
   return { data, error, reload: load, setError };
 }
 
-// Tile colours for each counter's dishes (no food photos in the menu data).
-const ART = ['#c6f135', '#f5a524', '#ff8a65', '#7cc4ff', '#35c98a', '#c39bff'];
-const initials = (name) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-
 /** Item picker + cart used by both the student menu and the billing POS. */
 export function MenuCart({ menu, onCheckout, checkoutLabel, extra, fill }) {
   const [cart, setCart] = useState({});
@@ -81,9 +77,7 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra, fill }) {
             <div className="menu-grid">
               {items.map((m) => (
                 <article key={m.id} className="dish">
-                  <div className="dish-art" style={{ '--art': ART[counters.indexOf(counter) % ART.length] }} aria-hidden="true">
-                    {m.imageUrl ? <img src={m.imageUrl} alt="" loading="lazy" /> : initials(m.name)}
-                  </div>
+                  {m.imageUrl && <div className="dish-art" aria-hidden="true"><img src={m.imageUrl} alt="" loading="lazy" /></div>}
                   <h3>{m.name}</h3>
                   <div className="row">
                     <span className="price">{money(m.price).replace('.00', '')}</span>
@@ -99,7 +93,7 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra, fill }) {
           </div>
         ))}
         {menu && !menu.length && <p className="muted">No items on the menu right now.</p>}
-        {menu?.length > 0 && !groups.length && <p className="muted">No dishes match “{q}”.</p>}
+        {menu?.length > 0 && !groups.length && <p className="muted">No dishes match "{q}".</p>}
       </section>
       <aside className={`card cart${lines.length ? " has-items" : ""}`}>
         <h3>Your cart</h3>

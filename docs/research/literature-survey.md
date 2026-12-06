@@ -1,4 +1,4 @@
-# Literature Survey — Member 2 draft
+# Literature Survey (Member 2 draft)
 
 **DineDash: Demand-Aware Canteen Ordering and Real-Time Token Dispatch System**
 Draft by Raphael Roger A (Member 2) for the shared literature survey.
