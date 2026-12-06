@@ -6,7 +6,7 @@ import { MenuCart, StatusBadge, TokenQR, money, time, usePolling } from '../comp
 
 
 const STEPS = [['PENDING_PAYMENT', 'Placed', 'Pay at the billing counter'], ['PAID', 'Paid', 'Sent to the counters'],
-  ['PREPARING', 'Preparing', 'Your food is being made'], ['READY', 'Ready', 'Show your token to collect'], ['COLLECTED', 'Collected', 'Enjoy your meal']];
+  ['PREPARING', 'Preparing', 'Your food is being made'], ['READY', 'Ready', 'Show your token to collect'], ['COLLECTED', 'Collected', 'Picked up']];
 const stepIndex = (status) => STEPS.findIndex(([s]) => s === status);
 
 function Progress({ status }) {
@@ -54,7 +54,7 @@ export default function Student() {
     askNotificationPermission();
     try {
       const o = await api('/orders', { method: 'POST', body: { items, ...(pickupTime && { pickupTime }) } });
-      setMsg(`Order #${o.id} placed — pay ${money(o.totalAmount)} at the billing counter to get your token.`);
+      setMsg(`Order #${o.id} placed. Pay ${money(o.totalAmount)} at the billing counter to get your token.`);
       setPickupTime('');
       orders.reload();
     } catch (e) {
@@ -71,7 +71,7 @@ export default function Student() {
     const onMenu = new Set((menu.data ?? []).map((m) => m.id));
     const lines = o.items.filter((l) => onMenu.has(l.menuItemId));
     setFill(Object.fromEntries(lines.map((l) => [l.menuItemId, l.quantity])));
-    setMsg(lines.length < o.items.length ? 'Added to your cart — some items are not on today’s menu.' : 'Added to your cart.');
+    setMsg(lines.length < o.items.length ? "Added to your cart. Some items are not on today's menu." : 'Added to your cart.');
     document.getElementById('menu')?.scrollIntoView?.({ behavior: 'smooth' });
   }
 
@@ -121,7 +121,7 @@ export default function Student() {
             <div key={o.id} className={`card token-card ${o.status === 'READY' ? 'ready' : ''}`}>
               <div className="row"><b>Order #{o.id}</b><StatusBadge status={o.status} /></div>
               {o.token ? <TokenQR token={o.token} /> : <p className="muted">Pay {money(o.totalAmount)} at billing to get your token.</p>}
-              {o.status === 'READY' && <p><b>Your food is ready — show this token at each counter.</b></p>}
+              {o.status === 'READY' && <p><b>Your food is ready. Show this token at each counter.</b></p>}
               {o.pickupTime && <p className="muted">Pickup at {time(o.pickupTime)}</p>}
               <Progress status={o.status} />
               <ul className="muted">{o.items.map((l) => <li key={l.menuItemId}>{l.quantity} × {l.name}</li>)}</ul>

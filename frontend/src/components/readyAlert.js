@@ -35,14 +35,14 @@ export function useReadyAlert(orders) {
         beep();
         try {
           if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('Your food is ready', { body: `Order #${o.id} — show token ${o.token} at the counter.` });
+            new Notification('Your food is ready', { body: `Order #${o.id}: show token ${o.token} at the counter.` });
           }
         } catch { /* not supported */ }
       }
     }
     seen.current = new Set(ready.map((o) => o.id));
     const base = 'DineDash';
-    document.title = ready.length ? `🔔 Food ready — ${base}` : base;
+    document.title = ready.length ? `Food ready | ${base}` : base;
     return () => { document.title = base; };
   }, [orders]);
 }

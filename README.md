@@ -18,9 +18,9 @@
 
 <div align="center"><samp><b>Documentation</b></samp></div>
 
-- <samp>[Problem Statement](Problem-Statement.md) — current ordering and collection challenges.</samp>
-- <samp>[Proposed Solution](Proposed-Solution.md) — proposed approach.</samp>
-- <samp>[Work Plan](Work-Plan.md) — project activities and planning.</samp>
+- <samp>[Problem Statement](Problem-Statement.md): current ordering and collection challenges.</samp>
+- <samp>[Proposed Solution](Proposed-Solution.md): proposed approach.</samp>
+- <samp>[Work Plan](Work-Plan.md): project activities and planning.</samp>
 
 ---
 

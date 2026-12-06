@@ -1,4 +1,4 @@
-# DineDash — Frontend, Integration and Analytics
+# DineDash: Frontend, Integration and Analytics
 
 **Report sections for Member 2 (Raphael Roger A)**
 Demand-Aware Canteen Ordering and Real-Time Token Dispatch System

@@ -99,7 +99,7 @@ export function MenuCart({ menu, onCheckout, checkoutLabel, extra, fill }) {
           </div>
         ))}
         {menu && !menu.length && <p className="muted">No items on the menu right now.</p>}
-        {menu?.length > 0 && !groups.length && <p className="muted">No dishes match “{q}”.</p>}
+        {menu?.length > 0 && !groups.length && <p className="muted">No dishes match "{q}".</p>}
       </section>
       <aside className={`card cart${lines.length ? " has-items" : ""}`}>
         <h3>Your cart</h3>

@@ -26,13 +26,13 @@ PostgreSQL database and save them as `data/orders.csv`, `data/order_items.csv` a
 
 ## Analyses
 
-1. **Peak hours** — average orders per 15-minute window; the top 20% windows are highlighted.
-2. **Day of week** — average orders per weekday.
-3. **Food popularity** — portions sold and revenue per item.
-4. **Counter utilisation** — tickets per hour at each counter.
-5. **Preparation time** — median queued → ready time per counter, lunch rush vs off-peak.
-6. **Waiting time** — order placed → food collected, online vs walk-in.
-7. **Demand forecast** — same-weekday average per 15-minute window, tested on the last held-out week
+1. **Peak hours**: average orders per 15-minute window; the top 20% windows are highlighted.
+2. **Day of week**: average orders per weekday.
+3. **Food popularity**: portions sold and revenue per item.
+4. **Counter utilisation**: tickets per hour at each counter.
+5. **Preparation time**: median queued → ready time per counter, lunch rush vs off-peak.
+6. **Waiting time**: order placed → food collected, online vs walk-in.
+7. **Demand forecast**: same-weekday average per 15-minute window, tested on the last held-out week
    (mean absolute error reported).
 
 The results in `results/` come from simulated data, so they show what the analysis does,

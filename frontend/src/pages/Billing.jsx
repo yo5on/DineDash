@@ -49,7 +49,7 @@ export default function Billing() {
 
       {paid && (
         <div className="card token-card ready">
-          <div className="row"><b>Order #{paid.id} paid — {money(paid.totalAmount)}</b><button className="ghost" onClick={() => setPaid(null)}>Close</button></div>
+          <div className="row"><b>Order #{paid.id} paid: {money(paid.totalAmount)}</b><button className="ghost" onClick={() => setPaid(null)}>Close</button></div>
           <TokenQR token={paid.token} />
           <p className="muted">Sent to {paid.tickets.length} counter{paid.tickets.length === 1 ? '' : 's'}. Give this token to the student.</p>
         </div>
