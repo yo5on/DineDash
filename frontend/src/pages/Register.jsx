@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import AuthLayout, { LogoMark } from './AuthLayout.jsx';
+import AuthLayout from './AuthLayout.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import PasswordInput from '../components/PasswordInput.jsx';
@@ -25,7 +25,6 @@ export default function Register() {
   return (
     <AuthLayout>
     <form onSubmit={submit}>
-      <div className="orb" aria-hidden="true"><LogoMark /></div>
       <h1>Create your account</h1>
       <p className="lede">For students. Staff accounts are set up by an admin.</p>
       <label>Full name <input value={form.fullName} onChange={set('fullName')} required maxLength={120} /></label>
