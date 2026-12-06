@@ -22,7 +22,6 @@ function Progress({ status }) {
   );
 }
 
-const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
 /** Pickup times offered at every counter (an order reserves a place at each counter it uses). */
 function useSlotTimes(menu) {
@@ -83,7 +82,7 @@ export default function Student() {
   return (
     <>
       <div className="greeting">
-        <div><small>{greet()}</small><h1>Hey, {(user?.fullName ?? 'there').split(' ')[0]}!</h1></div>
+        <h1>Hey, {(user?.fullName ?? 'there').split(' ')[0]}</h1>
       </div>
 
       {(() => {

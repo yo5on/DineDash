@@ -19,13 +19,12 @@ export default function AuthLayout({ children }) {
         {children}
       </div>
       <aside className="auth-hero">
-        <h2>Food. Fast. Freedom.</h2>
-        <p>A smarter way to use your campus canteen: order from any counter, pick a time slot, and collect when it's ready.</p>
-        <div className="stats">
-          <span>Order ahead</span>
-          <span>Pick your slot</span>
-          <span>Scan &amp; collect</span>
-        </div>
+        <h2>Lunch without the line.</h2>
+        <ol className="how">
+          <li>Pick dishes from any counter and choose a pickup time.</li>
+          <li>Pay at the billing desk. You get a token.</li>
+          <li>Show the token when your counter calls it.</li>
+        </ol>
       </aside>
     </div>
   );
