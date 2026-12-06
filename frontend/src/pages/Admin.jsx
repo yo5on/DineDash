@@ -106,9 +106,9 @@ function MenuAdmin({ counters, reloadCounters }) {
 }
 
 function SlotsAdmin({ counters }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate(new Date().toISOString());
   const [f, setF] = useState({ counterId: '', date: today, from: '12:00', to: '14:00', slotMinutes: 15, capacity: 30 });
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(null);
   const slots = usePolling(() => (f.counterId ? api(`/counters/${f.counterId}/slots`) : Promise.resolve([])), [f.counterId]);
 
   async function submit(e) {
@@ -117,9 +117,9 @@ function SlotsAdmin({ counters }) {
       const made = await api(`/admin/counters/${f.counterId}/slots`, { method: 'POST', body: {
         startsAt: new Date(`${f.date}T${f.from}`).toISOString(), endsAt: new Date(`${f.date}T${f.to}`).toISOString(),
         slotMinutes: Number(f.slotMinutes), capacity: Number(f.capacity) } });
-      setMsg(`Created ${made.length} slots.`);
+      setMsg({ text: `Created ${made.length} slots.` });
       slots.reload();
-    } catch (err) { setMsg(err.message); }
+    } catch (err) { setMsg({ error: true, text: err.message }); }
   }
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
@@ -131,7 +131,7 @@ function SlotsAdmin({ counters }) {
         <label>Date<input type="date" value={f.date} onChange={set('date')} /></label>
         <div className="row"><label>From<input type="time" value={f.from} onChange={set('from')} /></label><label>To<input type="time" value={f.to} onChange={set('to')} /></label></div>
         <div className="row"><label>Minutes each<input type="number" min="5" max="120" value={f.slotMinutes} onChange={set('slotMinutes')} /></label><label>Capacity<input type="number" min="1" max="500" value={f.capacity} onChange={set('capacity')} /></label></div>
-        {msg && <p className="notice" role="status">{msg}</p>}
+        {msg && <p className={msg.error ? 'error' : 'notice'} role={msg.error ? 'alert' : 'status'}>{msg.text}</p>}
         <button>Create slots</button>
       </form>
       <section className="card">
@@ -146,17 +146,17 @@ function SlotsAdmin({ counters }) {
 function UsersAdmin({ counters }) {
   const users = usePolling(() => api('/admin/users'));
   const [f, setF] = useState({ fullName: '', email: '', password: '', role: 'BILLING_STAFF', counterId: '' });
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   async function submit(e) {
     e.preventDefault();
     try {
       await api('/admin/users', { method: 'POST', body: { ...f, counterId: f.role === 'COUNTER_STAFF' ? Number(f.counterId) : null } });
-      setMsg(`Created ${f.email}.`);
+      setMsg({ text: `Created ${f.email}.` });
       setF({ ...f, fullName: '', email: '', password: '' });
       users.reload();
-    } catch (err) { setMsg(err.message); }
+    } catch (err) { setMsg({ error: true, text: err.message }); }
   }
 
   return (
@@ -168,7 +168,7 @@ function UsersAdmin({ counters }) {
         <label>Password<PasswordInput minLength={8} value={f.password} onChange={set('password')} required /></label>
         <label>Role<select value={f.role} onChange={set('role')}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
         {f.role === 'COUNTER_STAFF' && <label>Counter<select value={f.counterId} onChange={set('counterId')} required><option value="">Choose…</option>{counters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
-        {msg && <p className="notice" role="status">{msg}</p>}
+        {msg && <p className={msg.error ? 'error' : 'notice'} role={msg.error ? 'alert' : 'status'}>{msg.text}</p>}
         <button>Create user</button>
       </form>
       <section className="card">
@@ -219,7 +219,8 @@ function OrdersAdmin({ orders, counters }) {
           <thead><tr><th>#</th><th>Time</th><th>Channel</th><th>Items</th><th>Total</th><th>Token</th><th>Status</th></tr></thead>
           <tbody>
             {shown.map((o) => [
-              <tr key={o.id} onClick={() => setOpen(open === o.id ? null : o.id)} className={open === o.id ? 'open' : undefined}>
+              <tr key={o.id} onClick={() => setOpen(open === o.id ? null : o.id)} className={open === o.id ? 'open' : undefined}
+                tabIndex={0} aria-expanded={open === o.id} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(open === o.id ? null : o.id); } }}>
                 <td>{o.id}</td>
                 <td>{new Date(o.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</td>
                 <td>{o.channel === 'WALK_IN' ? 'Walk-in' : 'Online'}</td>
@@ -258,7 +259,7 @@ export default function Admin() {
   return (
     <>
       <h1>Admin</h1>
-      <div className="tabs">{TABS.map((t) => <button key={t} className={t === tab ? undefined : 'ghost'} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="tabs">{TABS.map((t) => <button key={t} className={t === tab ? undefined : 'ghost'} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}</div>
       {(orders.error || counters.error) && <p className="error" role="alert">{orders.error || counters.error}</p>}
       {tab === 'Overview' && <Overview orders={orders.data ?? []} counters={c} />}
       {tab === 'Orders' && <OrdersAdmin orders={orders.data ?? []} counters={c} />}

@@ -44,34 +44,34 @@ export default function Student() {
   const orders = usePolling(() => api('/orders/mine'), [], 5000);
   const times = useSlotTimes(menu.data);
   const [pickupTime, setPickupTime] = useState('');
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(null);
   const [fill, setFill] = useState(null);
   useReadyAlert(orders.data);
-  useEffect(() => { if (!msg) return undefined; const id = setTimeout(() => setMsg(''), 6000); return () => clearTimeout(id); }, [msg]);
+  useEffect(() => { if (!msg || msg.error) return undefined; const id = setTimeout(() => setMsg(''), 6000); return () => clearTimeout(id); }, [msg]);
 
   async function place(items) {
-    setMsg('');
+    setMsg(null);
     askNotificationPermission();
     try {
       const o = await api('/orders', { method: 'POST', body: { items, ...(pickupTime && { pickupTime }) } });
-      setMsg(`Order #${o.id} placed. Pay ${money(o.totalAmount)} at the billing counter to get your token.`);
+      setMsg({ text: `Order #${o.id} placed. Pay ${money(o.totalAmount)} at the billing counter to get your token.` });
       setPickupTime('');
       orders.reload();
     } catch (e) {
-      setMsg(e.message);
+      setMsg({ error: true, text: e.message });
     }
   }
 
   async function cancel(id) {
     if (!window.confirm(`Cancel order #${id}?`)) return;
-    try { await api(`/orders/${id}/cancel`, { method: 'POST' }); orders.reload(); } catch (e) { setMsg(e.message); }
+    try { await api(`/orders/${id}/cancel`, { method: 'POST' }); orders.reload(); } catch (e) { setMsg({ error: true, text: e.message }); }
   }
 
   function reorder(o) {
     const onMenu = new Set((menu.data ?? []).map((m) => m.id));
     const lines = o.items.filter((l) => onMenu.has(l.menuItemId));
     setFill(Object.fromEntries(lines.map((l) => [l.menuItemId, l.quantity])));
-    setMsg(lines.length < o.items.length ? "Added to your cart. Some items are not on today's menu." : 'Added to your cart.');
+    setMsg({ text: lines.length < o.items.length ? "Added to your cart. Some items are not on today's menu." : 'Added to your cart.' });
     document.getElementById('menu')?.scrollIntoView?.({ behavior: 'smooth' });
   }
 
@@ -112,7 +112,7 @@ export default function Student() {
         );
       })()}
       {(menu.error || orders.error) && <p className="error" role="alert">{menu.error || orders.error}</p>}
-      {msg && <p className="notice" role="status">{msg}</p>}
+      {msg && <p className={msg.error ? 'error' : 'notice'} role={msg.error ? 'alert' : 'status'}>{msg.text}</p>}
 
       {active.length > 0 && <div className="section-head"><h2>Your orders</h2><span>{active.length} active</span></div>}
       {active.length > 0 && (

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
@@ -85,6 +85,23 @@ describe('login and role routing', () => {
     renderApp(<App />, { route: '/student', loggedIn: true });
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(getToken()).toBeNull();
+  });
+
+  it('keeps the token when the server fails for another reason', async () => {
+    mockApi({ 'GET /auth/me': () => { throw { status: 503, detail: 'waking up' }; } });
+    renderApp(<App />, { route: '/student', loggedIn: true });
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(getToken()).not.toBeNull();
+  });
+
+  it('says plainly when the server cannot be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const u = userEvent.setup();
+    renderApp(<App />, { route: '/login' });
+    await u.type(screen.getByLabelText(/email or username/i), 'x');
+    await u.type(screen.getByLabelText(/^password/i, { selector: 'input' }), 'y');
+    await u.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Can't reach the server");
   });
 });
 

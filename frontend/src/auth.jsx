@@ -12,7 +12,8 @@ export function AuthProvider({ children }) {
     if (!getToken()) return;
     api('/auth/me')
       .then(setUser)
-      .catch(() => setToken(null))
+      // api() already drops the token on 401; other failures (server asleep, offline) keep it for the next try.
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 
