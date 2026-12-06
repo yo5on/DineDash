@@ -57,7 +57,7 @@ describe('Student screen', () => {
     renderApp(<Student />, { loggedIn: true });
     await u.click((await screen.findAllByRole('button', { name: /^Add one/ }))[0]);
     await u.click(screen.getByRole('button', { name: 'Place order' }));
-    expect(await screen.findByText('Pickup slot is full')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pickup slot is full');
   });
 
   it('shows the pickup token once paid and highlights ready orders', async () => {

@@ -43,7 +43,7 @@ export default function Billing() {
       <div className="row methods">
         <span>Payment method:</span>
         {METHODS.map((m) => (
-          <button key={m} className={m === method ? undefined : 'ghost'} onClick={() => setMethod(m)}>{m}</button>
+          <button key={m} className={m === method ? undefined : 'ghost'} aria-pressed={m === method} onClick={() => setMethod(m)}>{m}</button>
         ))}
       </div>
 
