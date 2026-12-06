@@ -9,16 +9,19 @@ export default function Register() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ fullName: '', email: '', password: '' });
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   async function submit(e) {
     e.preventDefault();
     setError('');
+    setBusy(true);
     try {
       await api('/auth/register', { method: 'POST', body: form });
-      navigate('/login');
+      navigate('/login', { state: { registered: form.email } });
     } catch (err) {
       setError(err.message);
+      setBusy(false);
     }
   }
 
@@ -31,7 +34,7 @@ export default function Register() {
       <label>Email <input type="email" value={form.email} onChange={set('email')} required maxLength={160} /></label>
       <label>Password <PasswordInput value={form.password} onChange={set('password')} required minLength={8} maxLength={72} /></label>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit">Create account</button>
+      <button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
       <p className="alt">Have an account? <Link to="/login">Log in</Link></p>
     </form>
     </AuthLayout>

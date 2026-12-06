@@ -235,3 +235,22 @@ describe('Student status card', () => {
     expect(screen.getByRole('list', { name: 'Order progress' })).toHaveTextContent(/Your food is being made/);
   });
 });
+
+describe('Register screen', () => {
+  it('shows progress while the server is slow, then lands on login with a notice', async () => {
+    let finish;
+    mockApi({ 'POST /auth/register': () => new Promise((r) => { finish = r; }) });
+    const u = userEvent.setup();
+    renderApp(<App />, { route: '/register' });
+
+    await u.type(screen.getByLabelText(/full name/i), 'Asha K');
+    await u.type(screen.getByLabelText(/email/i), 'asha@example.com');
+    await u.type(screen.getByLabelText(/^password/i), 'longenough1');
+    await u.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(await screen.findByRole('button', { name: /Creating account/ })).toBeDisabled();
+    finish({ id: 2 });
+    expect(await screen.findByText(/Account created/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email or username/i)).toHaveValue('asha@example.com');
+  });
+});
