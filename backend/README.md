@@ -34,6 +34,7 @@ The hosted setup is the API on Render (free Docker web service, [render.yaml](..
 3. **Frontend:** in GitHub, **Settings → Secrets and variables → Actions → Variables**, add `API_URL` = the Render URL (e.g. `https://dinedash-api.onrender.com`, no trailing slash), then re-run the **Deploy frontend to GitHub Pages** workflow.
 
 The free Render instance sleeps after 15 minutes idle, so the first request after a pause takes about a minute.
+To prevent that, the **Keep API awake** workflow ([keep-api-awake.yml](../.github/workflows/keep-api-awake.yml)) pings `/actuator/health` every 10 minutes using the same `API_URL` variable. One always-on free instance stays within Render's free monthly hours. GitHub disables scheduled workflows after 60 days without repository activity; re-enable it under **Actions** if that happens.
 
 ## Auth API
 
