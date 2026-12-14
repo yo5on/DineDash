@@ -9,11 +9,13 @@ import com.dinedash.user.Role;
 import java.security.SecureRandom;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
+import java.util.Objects;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,7 +51,8 @@ public class OrderService {
 
     public OrderService(CustomerOrderRepository orders, PaymentRepository payments, MenuItemRepository menuItems,
                         FoodCounterRepository counters, CounterTicketRepository tickets, OrderEventLog events,
-                        SlotService slots) {
+                        SlotService slots,
+                        @Value("${dinedash.payments.simulated-enabled:false}") boolean simulatedPayments) {
         this.orders = orders;
         this.payments = payments;
         this.menuItems = menuItems;
@@ -57,6 +60,20 @@ public class OrderService {
         this.tickets = tickets;
         this.events = events;
         this.slots = slots;
+        this.simulatedPayments = simulatedPayments;
+    }
+
+    /** Demo payments are only allowed when the server switch is on. */
+    private final boolean simulatedPayments;
+
+    /** A SIMULATED payment is only for the student who placed the order, and only when the demo switch is on. */
+    private void requireSimulatedSelfPay(Caller caller, CustomerOrder order) {
+        if (!simulatedPayments) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Demo payments are switched off on this server");
+        }
+        if (caller.role() != Role.STUDENT || !Objects.equals(order.getStudentId(), caller.userId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the student who placed this order can use demo payment");
+        }
     }
 
     public OrderResponse create(Caller caller, List<Line> lines) {
@@ -139,6 +156,9 @@ public class OrderService {
         CustomerOrder order = orders.findForUpdate(orderId).orElseThrow(OrderService::notFound);
         if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order is " + order.getStatus() + ", not awaiting payment");
+        }
+        if (method == PaymentMethod.SIMULATED) {
+            requireSimulatedSelfPay(caller, order);
         }
         payments.save(new Payment(order.getId(), order.getTotalAmount(), method, caller.userId()));
         // shortcut: a token collision (~1 in 10^9 per pair) fails the UNIQUE constraint and returns 409; staff retry. Add a retry loop if volumes grow.
