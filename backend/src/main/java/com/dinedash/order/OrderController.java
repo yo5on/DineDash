@@ -77,6 +77,13 @@ public class OrderController {
         return orders.pay(caller(jwt), id, request.method());
     }
 
+    /** Demo only: the student pays their own order in the app. Refused unless dinedash.payments.simulated-enabled is true. */
+    @PostMapping("/{id}/demo-pay")
+    @PreAuthorize("hasRole('STUDENT')")
+    public OrderResponse demoPay(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return orders.pay(caller(jwt), id, PaymentMethod.SIMULATED);
+    }
+
     @PostMapping("/{id}/cancel")
     public OrderResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
         return orders.cancel(caller(jwt), id);
