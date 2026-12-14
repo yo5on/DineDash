@@ -9,6 +9,12 @@ import './styles.css';
 const theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 document.documentElement.dataset.theme = theme;
 
+// The free Render instance sleeps when idle; waking it takes up to a minute. Start that as soon as the
+// page opens so it is usually awake by the time someone finishes typing their login.
+if (import.meta.env.VITE_API_URL) {
+  fetch(`${import.meta.env.VITE_API_URL}/actuator/health`, { mode: 'no-cors' }).catch(() => {});
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL}>

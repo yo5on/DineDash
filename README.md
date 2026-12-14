@@ -28,6 +28,15 @@
 
 ---
 
+<div align="center"><samp><b>Remaining work</b></samp></div>
+
+- <samp>Load the canteen menu into the hosted database (until then the live student page shows "0 dishes"): `python database/seed/demo_data.py --url https://dinedash-api-m64y.onrender.com --admin <admin email> --menu-only`.</samp>
+- <samp>Review the menu items whose photo text or prices were unclear; they are left out of the seed.</samp>
+- <samp>Free-tier cold starts (up to about a minute after idle) still happen because GitHub throttles the scheduled keep-awake runs; use an external uptime pinger on `/actuator/health` for a reliable fix.</samp>
+- <samp>Final report, poster and presentation material in `docs/`.</samp>
+
+---
+
 <div align="center"><samp><b>Documentation</b></samp></div>
 
 - <samp>[Problem Statement](Problem-Statement.md): current ordering and collection challenges.</samp>

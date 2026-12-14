@@ -32,7 +32,7 @@ jobs:
       - run: npm test
       - run: npx vite build --base=/DineDash/
         env:
-          # repo variable: the hosted backend's origin, e.g. https://dinedash-api.onrender.com
+          # repo variable: the hosted backend's origin, e.g. https://dinedash-api-m64y.onrender.com
           VITE_API_URL: ${{ vars.API_URL }}
       # SPA fallback: Pages serves 404.html for deep links like /DineDash/admin
       - run: cp dist/index.html dist/404.html
