@@ -83,6 +83,20 @@ class OrderApiTests {
     }
 
     @Test
+    void demoPaymentIsRefusedWhileTheServerSwitchIsOff() throws Exception {
+        String student = auth.student("demo-off-" + System.nanoTime() + "@college.edu");
+        String billing = auth.staff(admin, "demo-billing-" + System.nanoTime() + "@canteen.in", "BILLING_STAFF");
+        long orderId = TestAuth.id(order(student, item(tea, 1))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString());
+        mvc.perform(post("/api/orders/" + orderId + "/demo-pay").header("Authorization", student))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/orders/" + orderId + "/payment").header("Authorization", billing)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"method\":\"SIMULATED\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void billingStaffTakesWalkInOrderAndPaymentIssuesToken() throws Exception {
         String billing = auth.staff(admin, "billing-" + System.nanoTime() + "@canteen.in", "BILLING_STAFF");
         long orderId = TestAuth.id(order(billing, item(tea, 3))

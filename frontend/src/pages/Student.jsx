@@ -62,6 +62,14 @@ export default function Student() {
     }
   }
 
+  async function demoPay(id) {
+    try {
+      await api(`/orders/${id}/demo-pay`, { method: 'POST' });
+      setMsg({ text: `Order #${id} paid. Demo only: no money was taken. Your token is ready.` });
+      orders.reload();
+    } catch (e) { setMsg({ error: true, text: e.message }); }
+  }
+
   async function cancel(id) {
     if (!window.confirm(`Cancel order #${id}?`)) return;
     try { await api(`/orders/${id}/cancel`, { method: 'POST' }); orders.reload(); } catch (e) { setMsg({ error: true, text: e.message }); }
@@ -120,7 +128,7 @@ export default function Student() {
           {active.map((o) => (
             <div key={o.id} className={`card token-card ${o.status === 'READY' ? 'ready' : ''}`}>
               <div className="row"><b>Order #{o.id}</b><StatusBadge status={o.status} /></div>
-              {o.token ? <TokenQR token={o.token} /> : <p className="muted">Pay {money(o.totalAmount)} at billing to get your token.</p>}
+              {o.token ? <TokenQR token={o.token} /> : <p className="muted">Pay {money(o.totalAmount)} at billing, or pay now (demo) to get your token.</p>}
               {o.status === 'READY' && <p><b>Your food is ready. Show this token at each counter.</b></p>}
               {o.pickupTime && <p className="muted">Pickup at {time(o.pickupTime)}</p>}
               <Progress status={o.status} />
@@ -132,6 +140,7 @@ export default function Student() {
                   ))}
                 </div>
               )}
+              {o.status === 'PENDING_PAYMENT' && <button onClick={() => demoPay(o.id)}>Pay now (demo)</button>}
               {o.status === 'PENDING_PAYMENT' && <button className="ghost" onClick={() => cancel(o.id)}>Cancel</button>}
             </div>
           ))}
